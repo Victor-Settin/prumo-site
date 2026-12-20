@@ -117,10 +117,14 @@ const markDirty = () => { ACC.dirty = true; };
 // ---------- steps ----------
 function buildSteps() {
   ST = [{id: 'inicio'}, ...R.questions.map((_, i) => ({id: 'q' + i, g: 'perfil', q: i})), {id: 'resultado', g: 'perfil'},
-    ...R.groups.map((_, i) => ({id: 'd' + i, g: 'dados', d: i})), {id: 'diag', g: 'diagnostico'}, {id: 'achados', g: 'diagnostico'},
+    ...R.groups.map((_, i) => ({id: 'd' + i, g: 'dados', d: i})), {id: 'conta', g: 'diagnostico'}, {id: 'diag', g: 'diagnostico'}, {id: 'achados', g: 'diagnostico'},
     {id: 'plano', g: 'plano'}, {id: 'abc', g: 'aprender'}, {id: 'licoes', g: 'aprender'}];
 }
 const firstOf = g => ST.findIndex(s => s.g === g);
+const gateIdx = () => ST.findIndex(s => s.id === 'conta');
+const diagIdx = () => ST.findIndex(s => s.id === 'diag');
+const gated = () => !!sb && !(ACC.user && ACC.market);   // without Supabase the gate is skipped, never a dead end
+function routeTo(i) { const ci = gateIdx(); if (gated() && i > ci) return ci; if (!gated() && i === ci) return S.s < ci ? ci + 1 : ci - 1; return i; }
 const reached = g => S.seen >= firstOf(g);
 
 // ---------- views ----------
@@ -222,11 +226,40 @@ function aStrip() {
 const periodLabel = () => { const d = new Date(); return `${MONTHS[d.getMonth()]} de ${d.getFullYear()}`; };
 function saveBar() {
   if (!sb) return '';
-  if (!ACC.user) return `<div class="savebar"><div><b>Guarde este diagnóstico e acompanhe mês a mês</b><span>Grátis. Seus números ficam visíveis só para você.</span></div><div class="sbtn"><button class="btn pri sm" data-auth="signup" data-intent="save">Criar conta e salvar</button><button class="btn gh sm" data-auth="login" data-intent="save">Já tenho conta</button></div></div>`;
-  if (!ACC.market) return `<div class="savebar"><div><b>Falta só o nome do seu mercado</b><span>Para salvar o diagnóstico na sua conta.</span></div><div class="sbtn"><button class="btn pri sm" data-auth="market" data-intent="save">Informar mercado</button></div></div>`;
+  if (!ACC.user) return '';
+  if (!ACC.market) return `<div class="savebar"><div><b>Falta só o nome do seu mercado</b><span>Para salvar o diagnóstico na sua conta.</span></div><div class="sbtn"><button class="btn pri sm" data-auth="market" data-intent="gate">Informar mercado</button></div></div>`;
   if (ACC.saving) return `<div class="savebar ok"><div><b>Salvando…</b></div></div>`;
   if (ACC.err) return `<div class="savebar err"><div><b>Não deu para salvar agora</b><span>${esc(ACC.err)}</span></div><div class="sbtn"><button class="btn gh sm" data-save>Tentar de novo</button></div></div>`;
   return `<div class="savebar ok"><div><b>✓ Salvo na sua conta</b><span>${esc(ACC.market.name)} · diagnóstico de ${periodLabel()}. Mudou algum número? Ele é salvo de novo sozinho.</span></div></div>`;
+}
+
+function gateForm() {
+  const pass = (ac) => `<label for="a-pass">Senha<span class="pw"><input id="a-pass" name="a-pass" type="password" minlength="8" required autocomplete="${ac}"><button type="button" class="link" data-pw="a-pass">Mostrar</button></span></label>`;
+  const email = `<label for="a-email">E-mail<input id="a-email" name="a-email" type="email" required autocomplete="email"></label>`;
+  const M = {
+    signup: ['Crie sua conta grátis', 'Leva 30 segundos. Seus números ficam visíveis só para você.',
+      `<label for="a-market">Nome do mercado<input id="a-market" name="a-market" type="text" required maxlength="120" autocomplete="organization"></label>${email}${pass('new-password')}<p class="hint">Pelo menos 8 caracteres.</p>`,
+      'Ver meu diagnóstico', `Já tem conta? <button type="button" class="link" data-auth="login">Entrar</button>`],
+    login: ['Entrar na sua conta', 'Entre para ver e salvar este diagnóstico.',
+      `${email}${pass('current-password')}<p class="hint"><button type="button" class="link" data-auth="forgot">Esqueci minha senha</button></p>`,
+      'Entrar e ver diagnóstico', `Ainda não tem conta? <button type="button" class="link" data-auth="signup">Criar conta</button>`],
+    forgot: ['Recuperar senha', 'Informe o e-mail da conta. Se ele estiver cadastrado, enviamos um link para criar uma senha nova.',
+      email, 'Enviar link', `<button type="button" class="link" data-auth="login">Voltar para entrar</button>`]
+  };
+  const [t, sub, body, cta, alt] = M[gateMode] || M.signup;
+  return `<form class="auth gatecard" id="authform" novalidate><h3>${t}</h3><p class="gsub">${sub}</p><div class="fm">${body}</div><p class="err" id="a-err" role="alert"></p>
+ <button class="btn pri wide" type="submit" id="a-submit">${cta}</button><p class="alt2">${alt}</p></form>`;
+}
+function vConta() {
+  const {K, FI, A} = analyze(), bad = FI.filter(f => f.sev !== 'ok').length, n = recs().length, a = confidence();
+  const items = [[`${a}%`, 'de confiança nos números'], [bad, bad === 1 ? 'ponto pede atenção' : 'pontos pedem atenção'], [A.length, A.length === 1 ? 'ação no seu plano' : 'ações no seu plano'], [n, n === 1 ? 'lição escolhida para você' : 'lições escolhidas para você']];
+  return `<div class="wrap"><div class="gate"><div>
+ <p class="eyebrow">Diagnóstico pronto</p>
+ <h2>Seu diagnóstico está pronto</h2>
+ <p class="lead">Crie sua conta para ver os números, o plano e as lições. Fica tudo guardado para você comparar no mês que vem.</p>
+ <ul class="gl">${items.map(([v, t]) => `<li><b>${esc(v)}</b><span>${t}</span></li>`).join('')}</ul>
+ <div class="peek" aria-hidden="true" inert><div class="kgrid">${K.filter(k => k.I.core).map(kpiHTML).join('')}</div></div>
+ </div>${gateForm()}</div></div>`;
 }
 
 function vDiag() {
@@ -287,11 +320,12 @@ function footer() {
   if (S.s === 0) return '';
   const lbl = {resultado: 'Informar meus dados', diag: 'O que está acontecendo', achados: 'Montar o plano', plano: 'Aprender', abc: 'Ver lições', licoes: 'Voltar ao diagnóstico'}[st.id] || (st.g === 'dados' && st.d === R.groups.length - 1 ? 'Ver diagnóstico' : 'Próximo');
   const dis = st.q !== undefined && S.a[st.q] === null;
-  const gi = G.findIndex(g => g.id === st.g), gs = ST.filter(s => s.g === st.g), pos = gs.indexOf(st);
-  return `<footer><button class="btn gh" data-back>Voltar</button><span class="mid">${G[gi].t}${gs.length > 1 ? ` · ${pos + 1} de ${gs.length}` : ''}</span><button class="btn pri" id="next" data-next ${dis ? 'disabled' : ''}>${lbl}</button></footer>`;
+  const gi = G.findIndex(g => g.id === st.g), gs = ST.filter(s => s.g === st.g && s.id !== 'conta'), pos = gs.indexOf(st);
+  const mid = st.id === 'conta' ? 'Falta só a sua conta' : `${G[gi].t}${gs.length > 1 ? ` · ${pos + 1} de ${gs.length}` : ''}`;
+  return `<footer><button class="btn gh" data-back>Voltar</button><span class="mid">${mid}</span>${st.id === 'conta' ? '<span class="nx-sp"></span>' : `<button class="btn pri" id="next" data-next ${dis ? 'disabled' : ''}>${lbl}</button>`}</footer>`;
 }
 
-const V = {inicio: vInicio, resultado: vRes, diag: vDiag, achados: vAchados, plano: vPlano, abc: vAbc, licoes: vLicoes};
+const V = {inicio: vInicio, resultado: vRes, conta: vConta, diag: vDiag, achados: vAchados, plano: vPlano, abc: vAbc, licoes: vLicoes};
 function render(focusId) {
   const st = ST[S.s];
   const body = st.q !== undefined ? vQ(st.q) : st.d !== undefined ? vDados(st.d) : V[st.id]();
@@ -303,10 +337,10 @@ function render(focusId) {
   save();
 }
 function go(i, focusFirst) {
-  S.s = Math.max(0, Math.min(ST.length - 1, i)); S.seen = Math.max(S.seen, S.s); render();
+  S.s = routeTo(Math.max(0, Math.min(ST.length - 1, i))); S.seen = Math.max(S.seen, S.s); render();
   const m = document.getElementById('main'); if (m) m.scrollTop = 0;
   if (focusFirst) { const t = app.querySelector('h1,h2'); if (t) { t.tabIndex = -1; t.focus({preventScroll: true}); } }
-  if (S.s >= firstOf('diagnostico')) autoSave();
+  if (S.s >= diagIdx()) autoSave();
 }
 const refreshSaveBar = () => { const e = document.getElementById('savebar'); if (e) e.innerHTML = saveBar(); };
 
@@ -369,14 +403,16 @@ async function afterSignIn(intent) {
   await loadMarket();
   await loadLessons();
   if (!ACC.market) { openAuth('market', intent); return; }
-  if (intent === 'save') { await saveDiagnosis(); toast('Diagnóstico salvo na sua conta.'); render(); return; }
+  if (intent === 'gate') { await enterDiagnosis(); toast('Pronto. Seu diagnóstico está salvo na sua conta.'); return; }
   const loaded = await loadLatestDiagnosis();
-  if (loaded) { go(firstOf('diagnostico'), true); toast(`Bem-vindo de volta. Este é o último diagnóstico de ${ACC.market.name}.`); }
-  else render();
+  if (loaded) { go(diagIdx(), true); toast(`Bem-vindo de volta. Este é o último diagnóstico de ${ACC.market.name}.`); }
+  else go(S.s, false);
+}
+async function enterDiagnosis() { ACC.dirty = true; await saveDiagnosis(); go(diagIdx(), true);
 }
 
 // ---------- auth dialog ----------
-let authMode = '', authIntent = '';
+let authMode = '', authIntent = '', authRoot = dlg, gateMode = 'signup';
 function field(id, label, type, extra = '') { return `<label for="${id}">${label}<input id="${id}" name="${id}" type="${type}" ${extra}></label>`; }
 function authHTML(mode) {
   const ufs = `<label for="a-uf">Estado<select id="a-uf" name="a-uf"><option value="">—</option>${UF.map(u => `<option ${ACC.market?.state === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>`;
@@ -384,7 +420,7 @@ function authHTML(mode) {
   const pass = (id, ac) => `<label for="${id}">Senha<span class="pw"><input id="${id}" name="${id}" type="password" minlength="8" required autocomplete="${ac}"><button type="button" class="link" data-pw="${id}">Mostrar</button></span></label>`;
   const M = {
     signup: ['Crie sua conta', 'Para salvar o diagnóstico e acompanhar o seu mercado mês a mês. Seus números ficam visíveis só para você.',
-      `${marketFields}${field('a-email', 'E-mail', 'email', 'required autocomplete="email"')}${pass('a-pass', 'new-password')}<p class="hint">Pelo menos 8 caracteres.</p>`,
+      `${field('a-market', 'Nome do mercado', 'text', 'required maxlength="120" autocomplete="organization"')}${field('a-email', 'E-mail', 'email', 'required autocomplete="email"')}${pass('a-pass', 'new-password')}<p class="hint">Pelo menos 8 caracteres.</p>`,
       'Criar conta e salvar', `Já tem conta? <button type="button" class="link" data-auth="login">Entrar</button>`],
     login: ['Entrar', authIntent === 'save' ? 'Entre para salvar este diagnóstico na sua conta.' : 'Entre para ver o último diagnóstico do seu mercado.',
       `${field('a-email', 'E-mail', 'email', 'required autocomplete="email"')}${pass('a-pass', 'current-password')}<p class="hint"><button type="button" class="link" data-auth="forgot">Esqueci minha senha</button></p>`,
@@ -393,7 +429,7 @@ function authHTML(mode) {
       field('a-email', 'E-mail', 'email', 'required autocomplete="email"'), 'Enviar link', `<button type="button" class="link" data-auth="login">Voltar para entrar</button>`],
     newpass: ['Crie uma senha nova', 'Escolha uma senha com pelo menos 8 caracteres.', pass('a-pass', 'new-password'), 'Salvar senha', ''],
     market: ['Qual é o seu mercado?', 'Usamos o nome para identificar seus diagnósticos. Cidade e estado vão servir para comparar com a sua região no futuro.', marketFields, 'Salvar', ''],
-    account: ['Minha conta', '', `<dl class="acc"><dt>E-mail</dt><dd>${esc(ACC.user?.email)}</dd><dt>Mercado</dt><dd>${esc(ACC.market ? [ACC.market.name, [ACC.market.city, ACC.market.state].filter(Boolean).join(' / ')].filter(Boolean).join(' · ') : '—')}</dd><dt>Último diagnóstico salvo</dt><dd>${ACC.savedAt ? new Date(ACC.savedAt).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'}) : 'ainda não salvo'}</dd></dl>`, '', `<button type="button" class="btn gh" data-signout>Sair da conta</button>`]
+    account: ['Minha conta', '', `<dl class="acc"><dt>E-mail</dt><dd>${esc(ACC.user?.email)}</dd><dt>Mercado</dt><dd>${esc(ACC.market ? [ACC.market.name, [ACC.market.city, ACC.market.state].filter(Boolean).join(' / ')].filter(Boolean).join(' · ') : '—')}</dd><dt>Último diagnóstico salvo</dt><dd>${ACC.savedAt ? new Date(ACC.savedAt).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'}) : 'ainda não salvo'}</dd></dl><p class="hint" style="margin-top:12px"><button type="button" class="link" data-auth="market">Editar dados do mercado</button></p>`, '', `<button type="button" class="btn gh" data-signout>Sair da conta</button>`]
   };
   const [t, sub, body, cta, alt] = M[mode];
   return `<form class="dlg auth" id="authform" novalidate><h2>${t}</h2>${sub ? `<p class="lead" style="margin-top:8px">${sub}</p>` : ''}<div class="fm">${body}</div><p class="err" id="a-err" role="alert"></p>
@@ -401,19 +437,19 @@ function authHTML(mode) {
 }
 function openAuth(mode, intent) {
   if (!sb) { toast('Login indisponível agora. Recarregue a página.'); return; }
-  authMode = mode; if (intent !== undefined) authIntent = intent;
+  authMode = mode; authRoot = dlg; if (intent !== undefined) authIntent = intent;
   dlg.innerHTML = authHTML(mode);
   if (mode === 'market' && ACC.market) { document.getElementById('a-market').value = ACC.market.name; document.getElementById('a-city').value = ACC.market.city || ''; }
   if (!dlg.open) dlg.showModal();
   const first = dlg.querySelector('input,select,button[type=submit]'); if (first) first.focus();
 }
-const fv = id => (document.getElementById(id)?.value || '').trim();
-const setErr = m => { const e = document.getElementById('a-err'); if (e) e.textContent = m; };
+const fv = id => (authRoot.querySelector('#' + id)?.value || '').trim();
+const setErr = m => { const e = authRoot.querySelector('#a-err'); if (e) e.textContent = m; };
 async function submitAuth() {
-  const btn = document.getElementById('a-submit'); setErr('');
+  const btn = authRoot.querySelector('#a-submit'); setErr('');
   const busy = on => { if (btn) { btn.disabled = on; btn.textContent = on ? 'Aguarde…' : btn.dataset.l || btn.textContent; } };
   if (btn && !btn.dataset.l) btn.dataset.l = btn.textContent;
-  const email = fv('a-email'), pass = document.getElementById('a-pass')?.value || '';
+  const email = fv('a-email'), pass = authRoot.querySelector('#a-pass')?.value || '';
   const mk = () => ({name: fv('a-market'), city: fv('a-city') || null, state: fv('a-uf') || null});
   try {
     if (authMode === 'signup') {
@@ -428,7 +464,7 @@ async function submitAuth() {
       const {data: m, error: e2} = await sb.from('markets').insert(mk()).select('id,name,city,state').single();
       if (e2) throw e2;
       ACC.market = m; dlg.close();
-      await loadLessons(); await saveDiagnosis(); render(); toast('Conta criada. Diagnóstico salvo.');
+      await loadLessons(); await enterDiagnosis(); toast('Conta criada. Seu diagnóstico está salvo.');
     } else if (authMode === 'login') {
       if (!email || !pass) return setErr('Informe e-mail e senha.');
       busy(true);
@@ -440,7 +476,7 @@ async function submitAuth() {
       busy(true);
       const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin + location.pathname});
       if (error) throw error;
-      busy(false); setErr(''); dlg.querySelector('.fm').innerHTML = `<p class="okmsg">Pronto. Se houver conta com ${esc(email)}, o link chega em alguns minutos. Confira também o spam.</p>`; if (btn) btn.remove();
+      busy(false); setErr(''); authRoot.querySelector('.fm').innerHTML = `<p class="okmsg">Pronto. Se houver conta com ${esc(email)}, o link chega em alguns minutos. Confira também o spam.</p>`; if (btn) btn.remove();
     } else if (authMode === 'newpass') {
       if (pass.length < 8) return setErr('A senha precisa ter pelo menos 8 caracteres.');
       busy(true);
@@ -454,18 +490,21 @@ async function submitAuth() {
       const {data, error} = await q.select('id,name,city,state').single();
       if (error) throw error;
       ACC.market = data; dlg.close();
-      if (authIntent === 'save') { ACC.dirty = true; await saveDiagnosis(); toast('Diagnóstico salvo.'); }
-      render();
+      if (authIntent === 'gate') { await enterDiagnosis(); toast('Pronto. Seu diagnóstico está salvo.'); } else render();
     }
   } catch (e) {
     busy(false); setErr(ptErr(e));
-    if (authMode === 'signup' && /já tem conta/.test(ptErr(e))) { const em = email; openAuth('login'); document.getElementById('a-email').value = em; setErr('Esse e-mail já tem conta. Entre com a sua senha.'); document.getElementById('a-pass').focus(); }
+    if (authMode === 'signup' && /já tem conta/.test(ptErr(e))) {
+      const em = email;
+      if (authRoot === app) { gateMode = 'login'; render(); } else openAuth('login');
+      authMode = 'login'; authRoot.querySelector('#a-email').value = em; setErr('Esse e-mail já tem conta. Entre com a sua senha.'); authRoot.querySelector('#a-pass').focus();
+    }
   }
 }
 async function signOut() {
   await sb.auth.signOut();
   ACC.user = null; ACC.market = null; ACC.savedAt = null; ACC.dirty = true;
-  S.ls = {}; dlg.close(); render(); toast('Você saiu da conta.');
+  S.ls = {}; dlg.close(); gateMode = 'login'; go(0); toast('Você saiu da conta.');
 }
 
 // ---------- lessons dialog ----------
@@ -485,7 +524,9 @@ function completeLesson(id) {
 // ---------- events ----------
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.auth && ST[S.s].id === 'conta' && ['signup', 'login', 'forgot'].includes(b.dataset.auth)) { gateMode = b.dataset.auth; render(); const f = app.querySelector('#authform input'); if (f) f.focus(); return; }
   if (b.dataset.auth) return openAuth(b.dataset.auth, b.dataset.intent || '');
+  if (b.dataset.pw) { const i = app.querySelector('#' + b.dataset.pw); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Ocultar' : 'Mostrar'; return; }
   if (b.dataset.go !== undefined) return go(+b.dataset.go, true);
   if (b.hasAttribute('data-next')) return go(S.s === ST.length - 1 ? firstOf('diagnostico') : S.s + 1, true);
   if (b.hasAttribute('data-back')) return go(S.s - 1, true);
@@ -512,11 +553,13 @@ dlg.addEventListener('click', e => {
   if (b && b.dataset.pw) { const i = document.getElementById(b.dataset.pw); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Ocultar' : 'Mostrar'; return; }
   if (b && b.hasAttribute('data-signout')) return signOut();
   if (b && b.dataset.auth) return openAuth(b.dataset.auth);
+  if (b && b.dataset.pw) return;
   if (b && (b.dataset.done || b.dataset.from)) completeLesson(b.dataset.done || b.dataset.from);
   if (e.target === dlg || (b && b.hasAttribute('data-close'))) { dlg.close(); const c = b && b.dataset.done && document.getElementById('les-' + b.dataset.done); if (c) c.focus(); return; }
   if (b && b.dataset.les) openLesson(b.dataset.les);
 });
-dlg.addEventListener('submit', e => { e.preventDefault(); submitAuth(); });
+dlg.addEventListener('submit', e => { e.preventDefault(); authRoot = dlg; submitAuth(); });
+app.addEventListener('submit', e => { e.preventDefault(); authRoot = app; authMode = gateMode; authIntent = 'gate'; submitAuth(); });
 document.addEventListener('keydown', e => {
   if (dlg.open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
   const st = ST[S.s];
@@ -555,15 +598,12 @@ async function boot(hot) {
   let d = hot && hot.S;
   if (!d) { try { d = JSON.parse(localStorage.getItem('prumo-v1') || 'null'); } catch (e) { d = null; } }
   normalize(d);
+  if (session) { ACC.user = session.user; try { await loadMarket(); await loadLessons(); } catch (e) {} }
   const h = location.hash.slice(1), i = h && h !== 'inicio' ? firstOf(h) : -1;
   if (i >= 0 && !(hot && hot.S)) { S.s = i; S.seen = Math.max(S.seen, i); }
+  if (S.s === gateIdx() && !gated()) S.s = diagIdx(); else S.s = routeTo(S.s);
   render();
-  if (session) {
-    ACC.user = session.user;
-    try { await loadMarket(); await loadLessons(); } catch (e) {}
-    render();
-    if (S.s >= firstOf('diagnostico')) autoSave();
-  }
+  if (S.s >= diagIdx()) autoSave();
 }
 window.claude?.hot?.snapshot?.(() => ({S}));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
