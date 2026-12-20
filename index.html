@@ -111,7 +111,11 @@ mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,conic-gradie
 .first li small{display:block;color:var(--mut);font-size:14px}
 
 /* dados */
-.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:clamp(20px,3vw,40px);align-items:start;margin-top:24px}
+.dgrid{max-width:760px;margin-top:24px}
+.tryrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;font-size:14px;color:var(--mut)}
+.tryrow button{background:var(--soft);border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;min-height:36px}
+.tryrow button.on{border-color:var(--pri);color:var(--gi)}
+.ahelp{font-size:14px;color:var(--mut);margin-top:8px}
 .fields{display:grid;gap:12px}
 .field{border:1.5px solid var(--line);border-radius:16px;padding:18px;background:var(--card)}
 .field.off{background:var(--soft)}
@@ -120,7 +124,7 @@ mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,conic-gradie
 .fh p{color:var(--mut);font-size:14px;margin-top:3px}
 .wt{display:inline-block;vertical-align:2px;font:600 13px Inter,sans-serif;border-radius:999px;padding:2px 10px;margin-left:8px;white-space:nowrap}
 .w3{background:var(--pri);color:var(--onpri)}.w2{background:var(--okbg);color:var(--ok)}.w1{background:var(--lockbg);color:var(--lock)}
-.offmsg{margin-top:10px;font-size:14px;color:var(--warn);font-weight:500}
+.offmsg{margin-top:10px;font-size:14px;color:var(--mut);font-style:italic}
 .sw{flex:none;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);background:none;border:0;padding:6px 0;min-height:44px}
 .sw i{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .2s}
 .sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
@@ -215,7 +219,9 @@ mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,conic-gradie
 .les{text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;min-height:132px}
 .les:hover{border-color:var(--pri)}
 .les .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
-.les .rec{color:var(--bad);font-weight:600}
+.les .rec{color:var(--gi);font-weight:600}
+.les.done{background:var(--soft)}
+.les .okd{color:var(--ok);font-weight:600}
 .les b{font:600 17px/1.25 "Inter Tight",sans-serif}
 .les span.go{margin-top:auto;color:var(--gi);font-weight:600;font-size:14px}
 dialog{border:0;border-radius:20px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 40px 80px -20px rgba(0,0,0,.45)}
@@ -283,7 +289,7 @@ const F=[
 ];
 const DG=[{t:'Vendas',d:'Comece pelo que entra no caixa.'},{t:'Custos e compras',d:'É aqui que aparece quanto realmente sobra.'},{t:'Estoque e caixa',d:'Onde o dinheiro fica parado e o que vence nos próximos 30 dias.'}];
 const EX={fat:[85000],cup:[3400],abc:[],cmv:[57800],fix:[18700],com:[62000],est:[42000],cx:[24000,6000]};
-const PRESETS=[{id:'full',t:'Exemplo completo',on:Object.keys(EX)},{id:'part',t:'Só venda e despesas',on:['fat','fix']},{id:'zero',t:'Começar do zero',on:[]}];
+const PRESETS=[{id:'full',t:'Exemplo completo',on:Object.keys(EX)},{id:'part',t:'Só venda e despesas',on:['fat','fix']},{id:'zero',t:'Em branco',on:[]}];
 const L=[
  {id:'margem',lv:1,t:'Margem não é markup',m:3,p:['Markup é quanto você soma ao custo. Margem é quanto sobra do preço de venda depois de pagar o produto.','Quem confunde os dois acha que ganha mais do que ganha. A conta da margem é sempre (preço − custo) ÷ preço.'],ex:'Custo de R$ 10 e venda a R$ 13: o markup é de 30%, mas a margem é de 23%.'},
  {id:'custo',lv:1,t:'Por que lançar o custo muda tudo',m:3,p:['Sem custo, o sistema só enxerga o que entra. Não dá para saber se um produto dá lucro ou prejuízo.','Comece pela curva A: os poucos itens que fazem a maior parte da venda. Lançar o custo deles já dá uma margem confiável. Atualize sempre que chegar nota com preço novo.'],ex:'Em um mercado típico, cerca de 10% dos itens fazem 80% da venda. São eles que você lança primeiro.'},
@@ -299,7 +305,7 @@ const G=[{id:'perfil',t:'Perfil'},{id:'dados',t:'Seus dados'},{id:'diagnostico',
 const ST=[{id:'inicio'},...Q.map((_,i)=>({id:'q'+i,g:'perfil'})),{id:'resultado',g:'perfil'},{id:'d0',g:'dados'},{id:'d1',g:'dados'},{id:'d2',g:'dados'},{id:'diag',g:'diagnostico'},{id:'achados',g:'diagnostico'},{id:'plano',g:'plano'},{id:'abc',g:'aprender'},{id:'licoes',g:'aprender'}];
 const H=['Esta semana','Em 30 dias','Em 90 dias'];
 
-const fresh=()=>{const d={};for(const f of F)d[f.k]={on:true,v:(EX[f.k]||[]).slice()};return{s:0,a:[null,null,null,null,null],d,preset:'full',done:{},seen:0}};
+const fresh=()=>{const d={};for(const f of F)d[f.k]={on:true,v:(EX[f.k]||[]).slice()};return{s:0,a:[null,null,null,null,null],d,preset:'full',done:{},ls:{},seen:0}};
 let S=fresh();
 
 const has=k=>{const f=F.find(x=>x.k===k),d=S.d[k];if(!d.on)return false;if(!f.n)return true;for(let i=0;i<f.n;i++){const x=d.v[i];if(x===null||x===undefined||x===''||!(x>=0))return false}return true};
@@ -309,7 +315,14 @@ const assert=()=>F.reduce((a,f)=>a+(has(f.k)?f.w:0),0);
 const missing=()=>F.filter(f=>!has(f.k)).sort((a,b)=>b.w-a.w);
 const score=()=>S.a.reduce((a,v)=>a+(v||0),0);
 const level=()=>{const s=score();return s<=3?0:s<=7?1:2};
-const lessonOrder=()=>{const w={};Q.forEach((q,i)=>{if(S.a[i]!==null)w[q.l]=S.a[i]});return L.map((l,i)=>({...l,i,weak:l.id in w&&w[l.id]<2,sc:(l.id in w?w[l.id]:1.5)*10+l.lv})).sort((a,b)=>a.sc-b.sc||a.i-b.i)};
+function recs(quizOnly){
+ const w={};Q.forEach((q,i)=>{if(S.a[i]!==null)w[q.l]=S.a[i]});
+ const M=quizOnly?{}:analyze().M,u=v=>v!==null&&v!==undefined;
+ const D=quizOnly?{}:{margem:u(M.m)&&M.m<.28,preco:u(M.m)&&M.m<.28,custo:!has('cmv'),caixa:u(M.gd)&&M.gd>5,ticket:u(M.t)&&M.t<30,giro:u(M.dias)&&M.dias>45,cmv:u(M.cv)&&(M.cv>1.05||M.cv<.95),pe:u(M.r)&&(M.r<0||(u(M.pe)&&M.fat/M.pe-1<.1))};
+ let out=L.map((l,i)=>{const q=l.id in w&&w[l.id]<2,d=!!D[l.id];return{...l,i,why:q&&d?'Pelo seu teste e diagnóstico':q?'Pelo seu teste':d?'Pelo seu diagnóstico':'',sc:(l.id in w?w[l.id]:1)*10+l.lv}}).filter(l=>l.why);
+ if(!out.length)out=L.map((l,i)=>({...l,i,why:'Para ir além',sc:l.lv})).filter(l=>l.lv>=2).slice(-3);
+ return out.sort((a,b)=>a.sc-b.sc||a.i-b.i);
+}
 const asLabel=a=>a>=100?'Diagnóstico completo':a>=70?'Bom para decidir':a>=40?'Parcial: use com cuidado':a>0?'Só uma primeira leitura':'Nenhum dado ainda';
 
 function analyze(){
@@ -355,7 +368,7 @@ function analyze(){
  ms.forEach(f=>act('falta-'+f.k,0,`Envie: ${f.t.toLowerCase()}`,`Deixa o diagnóstico ${f.w}% mais confiável.`,'Dado faltando'));
  act('ref',2,'Refaça o diagnóstico no mês que vem','Comparar mês a mês mostra se o plano está funcionando.','Acompanhar');
  const o={bad:0,warn:1,ok:2};FI.sort((a,b)=>o[a.sev]-o[b.sev]);
- return{K,FI,A,m};
+ return{K,FI,A,m,M:{m,t,cv,r,pe,gd,dias,fat}};
 }
 
 const groupOf=i=>ST[i].g;
@@ -405,7 +418,7 @@ function vQ(i){
 }
 
 function vRes(){
- const lv=level(),ord=lessonOrder().slice(0,3);
+ const lv=level(),ord=recs(true).slice(0,3);
  return `<div class="wrap"><div class="res"><div>
  <p class="eyebrow">Seu perfil · ${score()} de 10 pontos</p>
  <h2>${LV[lv].n}</h2>
@@ -424,26 +437,18 @@ function fieldHTML(f){
   if(f.n)body=`<div class="ins">${Array.from({length:f.n},(_,i)=>`<label for="in-${f.k}-${i}">${f.lb?f.lb[i]:f.u?'Quantidade no mês':'Valor no mês'}<span class="inp">${f.u?'':'<span>R$</span>'}<input id="in-${f.k}-${i}" inputmode="numeric" autocomplete="off" data-f="${f.k}" data-i="${i}" value="${d.v[i]!=null&&d.v[i]!==''?num(d.v[i]):''}" placeholder="0">${f.u?`<span>${f.u}</span>`:''}</span></label>`).join('')}</div>`;
   else body=`<div class="file"><b>vendas-por-produto.xlsx</b> · 1.850 itens (arquivo de exemplo)</div>`;
  }
- return `<div class="field ${d.on?'':'off'}"><div class="fh"><div><h3>${f.t}<span class="wt w${imp(f).n}">${imp(f).t}</span></h3><p>${f.d}</p>${d.on?'':`<p class="offmsg">Sem esse dado, o diagnóstico fica ${f.w}% menos confiável.</p>`}</div>
+ return `<div class="field ${d.on?'':'off'}"><div class="fh"><div><h3>${f.t}<span class="wt w${imp(f).n}">${imp(f).t}</span></h3><p>${f.d}</p>${d.on?'':`<p class="offmsg">Tudo bem. No diagnóstico, a gente mostra o que esse dado mudaria.</p>`}</div>
  <button class="sw" role="switch" id="sw-${f.k}" aria-checked="${d.on}" data-tg="${f.k}" aria-label="Tenho o dado ${esc(f.t)}"><span>${d.on?'Tenho':'Não tenho'}</span><i></i></button></div>${body}</div>`;
 }
 
-function panelHTML(){
- const a=assert(),ms=missing();
- return `<div class="meter"><b class="num">${a}%</b><span>de confiança</span></div>
- <div class="bar"><b style="width:${a}%"></b></div><p class="plabel">${asLabel(a)}</p>
- <ul class="plist">${F.map(f=>`<li class="${has(f.k)?'y':''}"><i>${has(f.k)?'✓':''}</i>${f.t}<span>${f.w}%</span></li>`).join('')}</ul>
- ${ms.length?`<p class="nextd">O dado que mais aumenta a confiança agora: <b>${ms[0].t}</b> (+${ms[0].w}%)</p>`:`<p class="nextd"><b>Nada faltando.</b> O diagnóstico pode ser levado a sério de ponta a ponta.</p>`}
- <div class="presets">${PRESETS.map(p=>`<button data-preset="${p.id}" class="${S.preset===p.id?'on':''}">${p.t}</button>`).join('')}</div>`;
-}
 
 function vDados(g){
  return `<div class="wrap">
  <p class="eyebrow">Seus dados · ${g+1} de 3</p>
  <h2>${DG[g].t}</h2><p class="lead">${DG[g].d} Cada dado que você informa deixa o diagnóstico mais confiável. Não tem algum? Pode pular: a gente avisa o que ficou de fora.</p>
+ ${g===0?`<div class="tryrow"><span>Para testar, preencha com:</span>${PRESETS.map(p=>`<button data-preset="${p.id}" class="${S.preset===p.id?'on':''}">${p.t}</button>`).join('')}</div>`:''}
  <div class="dgrid"><div class="fields">${F.filter(f=>f.g===g).map(fieldHTML).join('')}
- <p class="small">No produto, estes dados viriam de planilha, foto da nota ou integração com o sistema do caixa. Os valores de exemplo são fictícios.</p></div>
- <aside class="panel" id="panel" aria-live="polite">${panelHTML()}</aside></div></div>`;
+ <p class="small">No produto, estes dados viriam de planilha, foto da nota ou integração com o sistema do caixa. Os valores de exemplo são fictícios.</p></div></div></div>`;
 }
 
 function kpiHTML(k){
@@ -459,7 +464,7 @@ function aStrip(){
 function vDiag(){
  const {K}=analyze();
  return `<div class="wrap"><p class="eyebrow">Diagnóstico · os números</p>
- <h2>Como o seu mercado está este mês</h2>${aStrip()}
+ <h2>Como o seu mercado está este mês</h2>${aStrip()}<p class="ahelp">A confiança mostra quanto dos dados necessários você informou. Indicador sem dado aparece como "Sem dado": o sistema não chuta.</p>
  <p class="sec">Os quatro números que um consultor pede primeiro</p>
  <div class="kgrid">${K.filter(k=>k.core).map(kpiHTML).join('')}</div>
  <p class="sec">Saúde do negócio</p>
@@ -479,11 +484,11 @@ function vAchados(){
 }
 
 function vPlano(){
- const {A}=analyze(),dn=A.filter(a=>S.done[a.id]).length;
+ const {A}=analyze();
  return `<div class="wrap"><p class="eyebrow">Plano de execução</p>
  <h2>O que fazer, e quando</h2>
- <div class="pprog"><div class="ab"><b style="width:${A.length?dn/A.length*100:0}%"></b></div><span class="num">${dn} de ${A.length} feitas</span></div>
- <div class="pcols">${H.map((h,i)=>{const it=A.filter(a=>a.h===i);return `<div class="pcol"><h3>${h}<span>${it.length}</span></h3>${it.length?it.map(a=>`<button class="act" role="checkbox" id="act-${a.id}" aria-checked="${!!S.done[a.id]}" data-act="${a.id}"><i>${S.done[a.id]?'✓':''}</i><span><b>${a.t}</b><small>${a.d}</small><span class="why chip c-${a.why==='Acompanhar'||a.why==='Manter a margem'?'ok':a.why==='Dado faltando'?'lock':'warn'}">${a.why}</span></span></button>`).join(''):'<p class="empty">Nada para este prazo.</p>'}</div>`}).join('')}</div></div>`;
+ <p class="lead">Cada ação nasce de um ponto do diagnóstico. Comece pela coluna da esquerda: é o que resolve mais rápido.</p>
+ <div class="pcols">${H.map((h,i)=>{const it=A.filter(a=>a.h===i);return `<div class="pcol"><h3>${h}<span>${it.length}</span></h3>${it.length?it.map(a=>`<div class="act"><span><b>${a.t}</b><small>${a.d}</small><span class="why chip c-${a.why==='Acompanhar'||a.why==='Manter a margem'?'ok':a.why==='Dado faltando'?'lock':'warn'}">${a.why}</span></span></div>`).join(''):'<p class="empty">Nada para este prazo.</p>'}</div>`}).join('')}</div></div>`;
 }
 
 function vAbc(){
@@ -499,11 +504,12 @@ function vAbc(){
 }
 
 function vLicoes(){
- const ord=lessonOrder();
+ const ord=recs(),dn=ord.filter(l=>S.ls[l.id]).length;
  return `<div class="wrap"><p class="eyebrow">Aprender · lições</p>
- <h2>No seu ritmo, a partir dos seus pontos fracos</h2>
- <p class="lead">A ordem vem das suas respostas no teste de perfil. Começa no básico e aprofunda conforme você evolui.</p>
- <div class="lgrid">${ord.map(l=>`<button class="les" data-les="${l.id}"><span class="meta"><span>Nível ${l.lv}</span><span>${l.m} min</span>${l.weak?'<span class="rec">Recomendada para você</span>':''}</span><b>${l.t}</b><span class="go">Ler lição</span></button>`).join('')}</div></div>`;
+ <h2>${ord.length} lições escolhidas para você</h2>
+ <p class="lead">Escolhidas a partir das suas respostas no teste e do que o diagnóstico encontrou. Comece pela primeira.</p>
+ <div class="pprog"><div class="ab"><b style="width:${ord.length?dn/ord.length*100:0}%"></b></div><span class="num">${dn} de ${ord.length} concluídas</span></div>
+ <div class="lgrid">${ord.map(l=>{const d=!!S.ls[l.id];return `<button class="les ${d?'done':''}" id="les-${l.id}" data-les="${l.id}"><span class="meta"><span>Nível ${l.lv}</span><span>${l.m} min</span><span class="rec">${l.why}</span></span><b>${l.t}</b><span class="go">${d?'<span class="okd">✓ Concluída</span> · Ler de novo':'Ler lição'}</span></button>`}).join('')}</div></div>`;
 }
 
 function footer(){
@@ -544,7 +550,6 @@ app.addEventListener('click',e=>{
   const here=S.s;setTimeout(()=>{if(S.s===here)go(S.s+1,false);const n=document.getElementById('next')||app.querySelector('.opt');if(n)n.focus({preventScroll:true})},280);return}
  if(b.dataset.tg){const d=S.d[b.dataset.tg];d.on=!d.on;S.preset='';render(b.id);return}
  if(b.dataset.preset){const p=PRESETS.find(x=>x.id===b.dataset.preset);for(const f of F){S.d[f.k]={on:p.on.includes(f.k),v:p.id==='zero'?[]:(EX[f.k]||[]).slice()}}S.preset=p.id;render();return}
- if(b.dataset.act){S.done[b.dataset.act]=!S.done[b.dataset.act];render(b.id);return}
  if(b.dataset.les)return openLesson(b.dataset.les);
 });
 app.addEventListener('input',e=>{
@@ -553,16 +558,19 @@ app.addEventListener('input',e=>{
  S.d[t.dataset.f].v[+t.dataset.i]=raw===''?null:Number(raw);
  const pos=t.value.length-t.selectionStart;t.value=raw===''?'':num(Number(raw));
  const np=Math.max(0,t.value.length-pos);try{t.setSelectionRange(np,np)}catch(_){}
- S.preset='';const p=document.getElementById('panel');if(p)p.innerHTML=panelHTML();save();
+ S.preset='';save();
 });
 function openLesson(id){
- const l=L.find(x=>x.id===id),ord=lessonOrder(),k=ord.findIndex(x=>x.id===id),nx=ord[k+1];
+ const l=L.find(x=>x.id===id),ord=recs(),k=ord.findIndex(x=>x.id===id),nx=[...ord.slice(k+1),...ord.slice(0,Math.max(k,0))].find(x=>!S.ls[x.id]&&x.id!==id);
  dlg.innerHTML=`<div class="dlg"><p class="eyebrow">Nível ${l.lv} · ${l.m} min de leitura</p><h2>${l.t}</h2>${l.p.map(p=>`<p>${p}</p>`).join('')}<div class="ex"><b>No exemplo:</b> ${l.ex}</div>
- <div class="acts" style="gap:10px">${nx?`<button class="btn gh" data-les="${nx.id}">Próxima: ${nx.t}</button>`:''}<button class="btn pri" data-close>Entendi</button></div></div>`;
+ <div class="acts" style="gap:10px">${nx?`<button class="btn gh" data-les="${nx.id}" data-from="${l.id}">Próxima: ${nx.t}</button>`:''}<button class="btn pri" data-close data-done="${l.id}">Entendi</button></div></div>`;
  if(!dlg.open)dlg.showModal();
  dlg.querySelector('[data-close]').focus();
 }
-dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===dlg||(b&&b.hasAttribute('data-close')))return dlg.close();if(b&&b.dataset.les)openLesson(b.dataset.les)});
+dlg.addEventListener('click',e=>{const b=e.target.closest('button');
+ if(b&&(b.dataset.done||b.dataset.from)){S.ls[b.dataset.done||b.dataset.from]=true;render()}
+ if(e.target===dlg||(b&&b.hasAttribute('data-close'))){dlg.close();const c=b&&document.getElementById('les-'+b.dataset.done);if(c)c.focus();return}
+ if(b&&b.dataset.les)openLesson(b.dataset.les)});
 document.addEventListener('keydown',e=>{
  if(dlg.open||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
  const st=ST[S.s];
