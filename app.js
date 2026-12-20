@@ -11,6 +11,7 @@ const tpl = (s, vars) => esc(String(s ?? '').replace(/\{(\w+)\}/g, (m, k) => var
 const logo = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#e6f5c8"/><path d="M13 5v10" stroke="#00463c" stroke-width="2.4" stroke-linecap="round"/><path d="M9 15h8l-4 6z" fill="#ff6f59"/></svg>';
 const UF = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const LOCKED = ['diagnostico', 'plano', 'aprender'];   // steps that open only with an account
 const G = [{id: 'perfil', t: 'Perfil'}, {id: 'dados', t: 'Seus dados'}, {id: 'diagnostico', t: 'Diagnóstico'}, {id: 'plano', t: 'Plano'}, {id: 'aprender', t: 'Aprender'}];
 
 let R = null, RS = {id: null, version: null};   // rules + rule set row
@@ -135,9 +136,11 @@ function acctBtn() {
 }
 function header() {
   const st = ST[S.s], gi = G.findIndex(g => g.id === st.g);
-  const nav = G.map((g, i) => `<button data-go="${firstOf(g.id)}" class="${i === gi ? 'cur' : i < gi ? 'done' : ''}" ${reached(g.id) || i <= gi ? '' : 'disabled'} ${i === gi ? 'aria-current="step"' : ''}><i>${i < gi ? '✓' : i + 1}</i>${g.t}</button>`).join('');
+  const lockSvg = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  const locked = g => gated() && LOCKED.includes(g.id);
+  const nav = G.map((g, i) => { const lk = locked(g); return `<button data-go="${firstOf(g.id)}" class="${i === gi ? 'cur' : i < gi ? 'done' : ''}${lk ? ' lock' : ''}" ${reached(g.id) || i <= gi ? '' : 'disabled'} ${i === gi ? 'aria-current="step"' : ''} ${lk ? `title="Libera depois de criar a conta" aria-label="${g.t}, bloqueado até criar a conta"` : ''}><i>${lk ? lockSvg : i < gi ? '✓' : i + 1}</i>${g.t}</button>`; }).join('');
   const p = S.s / (ST.length - 1) * 100;
-  return `<div class="top"><header><button class="brand" data-go="0" aria-label="Voltar ao início">${logo}Prumo <small>diagnóstico para mercados</small></button>${st.g ? `<nav aria-label="Etapas">${nav}</nav><span class="mob">${gi + 1} de ${G.length} · ${G[gi].t}</span>` : '<span class="sp"></span>'}${acctBtn()}</header>${st.g ? `<div id="hbar"><b style="width:${p}%"></b></div>` : ''}</div>`;
+  return `<div class="top"><header><button class="brand" data-go="0" aria-label="Voltar ao início">${logo}Prumo <small>diagnóstico para mercados</small></button>${st.g ? `<nav aria-label="Etapas">${nav}</nav><span class="mob">${gi + 1} de ${G.length} · ${G[gi].t}${locked(G[gi]) ? ' ' + lockSvg : ''}</span>` : '<span class="sp"></span>'}${acctBtn()}</header>${st.g ? `<div id="hbar"><b style="width:${p}%"></b></div>` : ''}</div>`;
 }
 
 function vInicio() {

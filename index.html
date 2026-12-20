@@ -42,6 +42,10 @@ nav button i{font-style:normal;width:22px;height:22px;border-radius:50%;display:
 nav button.done i{background:var(--lime);border-color:var(--lime);color:var(--g)}
 nav button.cur{background:rgba(255,255,255,.12);color:#fff}
 nav button.cur i{border-color:#fff}
+nav button.lock i{border-style:dashed;color:#cfe6de}
+nav button.lock i svg{width:12px;height:12px}
+nav button.cur.lock i{border-style:solid;color:#fff}
+.mob svg{width:12px;height:12px;vertical-align:-1px}
 nav button:disabled{cursor:default;opacity:.55}
 .mob{display:none;margin-left:auto;font-size:14px;color:#cfe6de}
 #hbar{height:3px;background:var(--line)}#hbar b{display:block;height:100%;background:var(--coral);transition:width .3s}
@@ -296,8 +300,8 @@ header .sp{margin-left:auto}
 <body>
 <div id="app"><header><span class="brand">Prumo</span></header><main><div class="wrap"><p>Carregando o diagnóstico…</p></div></main></div>
 <dialog id="dlg"></dialog>
-<script src="config.js"></script>
+<script src="config.js?v=1797807172"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=1797807172"></script>
 </body>
 </html>
