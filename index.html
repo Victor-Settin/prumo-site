@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prumo diagnóstico</title>
-<meta name="claude:search" content="Protótipo de um diagnóstico financeiro para mercados e mercearias pequenos, em etapas com botão Próximo. O dono responde um teste de perfil, informa os dados que tem e recebe indicadores como margem, ticket médio, compra versus venda e caixa, com nota de confiança, plano de ação e lições. Visual limpo em verde escuro, estilo assistente passo a passo ou onboarding de app de gestão.">
+<meta name="claude:search" content="Protótipo de um diagnóstico financeiro para mercados e mercearias pequenos, em etapas com botão Próximo. O dono responde um teste de perfil, informa os dados que tem, cria uma conta para salvar e recebe indicadores como margem, ticket médio, compra versus venda e caixa, com nota de confiança, plano de ação e lições. Visual limpo em verde escuro, estilo assistente passo a passo ou onboarding de app de gestão.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -250,346 +250,40 @@ dialog::backdrop{background:rgba(4,20,16,.55)}
  .btn{padding:0 16px}
  .panel .plist{display:none}
 }
+/* conta */
+header .sp{margin-left:auto}
+.acct{flex:none;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:999px;padding:4px 12px 4px 4px;min-height:40px;font-size:14px;font-weight:500;max-width:200px}
+.acct i{font-style:normal;flex:none;width:32px;height:32px;border-radius:50%;background:var(--lime);color:var(--g);display:grid;place-items:center;font-weight:700}
+.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct.out{padding:0 16px;background:#fff;color:var(--g);font-weight:600}
+.savebar{display:flex;gap:14px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--pri);background:var(--card)}
+.savebar b{display:block}.savebar span{display:block;font-size:14px;color:var(--mut)}
+.savebar.ok{border-color:var(--line);background:var(--okbg)}.savebar.ok b{color:var(--ok)}
+.savebar.err{border-color:var(--bad);background:var(--badbg)}
+.sbtn{display:flex;gap:8px;flex-wrap:wrap}
+.auth .fm{display:grid;gap:12px;margin-top:18px}
+.auth label{display:grid;gap:5px;font-size:14px;font-weight:500;color:var(--mut)}
+.auth input,.auth select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:48px;padding:0 12px;width:100%}
+.auth input:focus,.auth select:focus{border-color:var(--pri);outline:0}
+.auth .two{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px}
+.auth .pw{display:flex;align-items:center;gap:8px}.auth .pw input{flex:1}
+.auth .hint{font-size:13px;color:var(--mut);margin-top:-4px}
+.auth .err{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px;font-weight:500}
+.auth .okmsg{padding:14px;border-radius:12px;background:var(--okbg);color:var(--ok)}
+.auth .acts{flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
+.auth .alt{font-size:14px;color:var(--mut);margin-right:auto}
+.acc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:15px}.acc dt{color:var(--mut)}.acc dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);z-index:10}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){.acct span{display:none}.acct{padding:4px}.acct.out{padding:0 14px}.mob{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div id="app"><header><span class="brand">Prumo</span></header><main><div class="wrap"><p>Carregando o diagnóstico…</p></div></main></div>
 <dialog id="dlg"></dialog>
-<script>
-{
-const brl=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(v);
-const num=v=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0}).format(v);
-const pct=(v,d=1)=>(v*100).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const app=document.getElementById('app'),dlg=document.getElementById('dlg');
-const logo='<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#e6f5c8"/><path d="M13 5v10" stroke="#00463c" stroke-width="2.4" stroke-linecap="round"/><path d="M9 15h8l-4 6z" fill="#ff6f59"/></svg>';
-
-const Q=[
- {t:'Você sabe quanto sobra de cada venda, depois de pagar o produto?',l:'margem',o:['Não sei, só olho o que entra no caixa','Tenho uma ideia geral, uma margem única para tudo','Sei por categoria ou por produto']},
- {t:'Os custos dos produtos estão lançados em algum lugar?',l:'custo',o:['Não lanço custo, só o preço de venda','Lanço de alguns produtos, quando dá','Todos os custos estão atualizados no sistema']},
- {t:'Você sabe quanto tem para pagar e receber nos próximos 30 dias?',l:'caixa',o:['Descubro quando vence','Tenho uma lista, mas não atualizo sempre','Controlo o fluxo de caixa toda semana']},
- {t:'Como você define o preço de venda?',l:'preco',o:['Copio o concorrente ou uso um percentual fixo','Custo mais uma margem, igual para tudo','Margem diferente para as curvas A, B e C']},
- {t:'Você sabe quais produtos mais vendem e quais estão parados?',l:'giro',o:['Sei de cabeça os principais','Olho um relatório de vez em quando','Acompanho a curva ABC e o giro do estoque']}
-];
-const LV=[
- {n:'Empresário de balcão',r:'0 a 3 pontos',d:'Você conhece cada cliente e cada prateleira, mas os números ficam na cabeça. Vamos falar simples, um passo de cada vez, começando pelo que mais pesa no bolso.'},
- {n:'Em organização',r:'4 a 7 pontos',d:'Você já anota boa parte do que importa. O próximo salto é usar esses números para decidir preço, compra e caixa, e não só para conferir.'},
- {n:'Gestor analítico',r:'8 a 10 pontos',d:'Você já trabalha com margem, curva e fluxo de caixa. O sistema vai direto aos detalhes: cenários, ponto de equilíbrio e comparação com a região.'}
-];
-const F=[
- {k:'fat',g:0,t:'Venda do mês',d:'Quanto o mercado faturou no mês.',w:15,n:1},
- {k:'cup',g:0,t:'Número de cupons',d:'Quantas vendas passaram no caixa. Junto com a venda, revela o ticket médio.',w:15,n:1,u:'cupons'},
- {k:'abc',g:0,t:'Vendas por produto',d:'O relatório de vendas por item, que permite montar a curva ABC.',w:10,n:0},
- {k:'cmv',g:1,t:'Custo dos produtos vendidos',d:'Quanto custou o que você vendeu (CMV). Sem isso, não existe margem.',w:20,n:1},
- {k:'fix',g:1,t:'Despesas fixas',d:'Aluguel, equipe, luz, sistema: o que vence todo mês.',w:10,n:1},
- {k:'com',g:1,t:'Compras do mês',d:'Mercadoria comprada no mês, pelo custo.',w:10,n:1},
- {k:'est',g:2,t:'Valor em estoque',d:'Quanto há na prateleira e no depósito, pelo custo.',w:10,n:1},
- {k:'cx',g:2,t:'Contas a pagar e a receber',d:'O que vence e o que entra nos próximos 30 dias.',w:10,n:2,lb:['A pagar em 30 dias','A receber em 30 dias']}
-];
-const DG=[{t:'Vendas',d:'Comece pelo que entra no caixa.'},{t:'Custos e compras',d:'É aqui que aparece quanto realmente sobra.'},{t:'Estoque e caixa',d:'Onde o dinheiro fica parado e o que vence nos próximos 30 dias.'}];
-const EX={fat:[85000],cup:[3400],abc:[],cmv:[57800],fix:[18700],com:[62000],est:[42000],cx:[24000,6000]};
-const PRESETS=[{id:'full',t:'Exemplo completo',on:Object.keys(EX)},{id:'part',t:'Só venda e despesas',on:['fat','fix']},{id:'zero',t:'Em branco',on:[]}];
-const L=[
- {id:'margem',lv:1,t:'Margem não é markup',m:3,p:['Markup é quanto você soma ao custo. Margem é quanto sobra do preço de venda depois de pagar o produto.','Quem confunde os dois acha que ganha mais do que ganha. A conta da margem é sempre (preço − custo) ÷ preço.'],ex:'Custo de R$ 10 e venda a R$ 13: o markup é de 30%, mas a margem é de 23%.'},
- {id:'custo',lv:1,t:'Por que lançar o custo muda tudo',m:3,p:['Sem custo, o sistema só enxerga o que entra. Não dá para saber se um produto dá lucro ou prejuízo.','Comece pela curva A: os poucos itens que fazem a maior parte da venda. Lançar o custo deles já dá uma margem confiável. Atualize sempre que chegar nota com preço novo.'],ex:'Em um mercado típico, cerca de 10% dos itens fazem 80% da venda. São eles que você lança primeiro.'},
- {id:'caixa',lv:1,t:'Lucro no papel, buraco no caixa',m:4,p:['Lucro é o que sobrou no mês. Caixa é o dinheiro que existe hoje para pagar o boleto de amanhã.','Dá para ter lucro e faltar dinheiro: comprou estoque demais, vendeu a prazo ou os boletos venceram todos na mesma semana. Uma lista semanal do que vence e do que entra evita a maioria das surpresas.'],ex:'Lucro de R$ 8.500 no mês não paga um boleto de R$ 12.000 que vence no dia 5.'},
- {id:'ticket',lv:1,t:'Ticket médio: vender mais para quem já entrou',m:3,p:['Ticket médio é a venda dividida pelo número de cupons. Subir o ticket costuma custar menos que trazer cliente novo.','Item de impulso perto do caixa, combos de itens que andam juntos (café e açúcar, macarrão e molho) e a curva A sempre completa na prateleira.'],ex:'Com 3.400 cupons no mês, subir o ticket de R$ 25 para R$ 27 rende R$ 6.800 a mais de venda.'},
- {id:'preco',lv:2,t:'Adeus, margem única para tudo',m:4,p:['Margem única trata o arroz igual ao chocolate importado. O cliente compara o preço do arroz; o do chocolate, quase nunca.','Na curva A, margem menor e preço competitivo. Na curva C, margem maior, que compensa o estoque que gira devagar. A margem média sobe sem o cliente sentir.'],ex:'Arroz a 18% de margem atrai o cliente; molho especial a 40% paga a conta.'},
- {id:'giro',lv:2,t:'Curva ABC e giro de estoque',m:5,p:['A curva A são os poucos itens que fazem 80% da venda e nunca podem faltar. A curva C são os muitos que vendem pouco.','Giro é quantas vezes o estoque se renova. Item que não gira é dinheiro dormindo na prateleira. Revise a curva C a cada trimestre: corte o que não vende e compre menos do que vende pouco.'],ex:'Estoque de R$ 42.000 com custo vendido de R$ 57.800 no mês cobre cerca de 22 dias de venda.'},
- {id:'cmv',lv:2,t:'Compra × venda pelo custo',m:4,p:['Compare o que você comprou com o que vendeu, os dois pelo custo.','Perto de 100%, o estoque fica estável. Bem acima, o estoque cresce e o caixa paga essa conta. Bem abaixo, a prateleira esvazia e pode faltar produto. Um mês fora do padrão é normal; três seguidos é sinal.'],ex:'Comprou R$ 62.000 e vendeu R$ 57.800 pelo custo: 107%. O estoque cresceu R$ 4.200 no mês.'},
- {id:'pe',lv:3,t:'Ponto de equilíbrio e cenários',m:5,p:['Ponto de equilíbrio é a venda mínima para pagar o produto e as despesas fixas. A conta é despesas fixas ÷ margem.','Use para testar cenários: se a margem cair 2 pontos, quanto mais você precisa vender? Se o aluguel subir, quanto a mais por dia?'],ex:'Despesas de R$ 18.700 com margem de 32%: é preciso vender cerca de R$ 58.400 no mês para empatar.'}
-];
-const ABC=[['Bebidas',24,'A'],['Carnes e frios',19,'A'],['Arroz e grãos',15,'A'],['Leite e derivados',12,'A'],['Limpeza',10,'A'],['Café e açúcar',7,'B'],['Higiene',5,'B'],['Doces e snacks',4,'C'],['Padaria',2,'C'],['Outros',2,'C']];
-const G=[{id:'perfil',t:'Perfil'},{id:'dados',t:'Seus dados'},{id:'diagnostico',t:'Diagnóstico'},{id:'plano',t:'Plano'},{id:'aprender',t:'Aprender'}];
-const ST=[{id:'inicio'},...Q.map((_,i)=>({id:'q'+i,g:'perfil'})),{id:'resultado',g:'perfil'},{id:'d0',g:'dados'},{id:'d1',g:'dados'},{id:'d2',g:'dados'},{id:'diag',g:'diagnostico'},{id:'achados',g:'diagnostico'},{id:'plano',g:'plano'},{id:'abc',g:'aprender'},{id:'licoes',g:'aprender'}];
-const H=['Esta semana','Em 30 dias','Em 90 dias'];
-
-const fresh=()=>{const d={};for(const f of F)d[f.k]={on:true,v:(EX[f.k]||[]).slice()};return{s:0,a:[null,null,null,null,null],d,preset:'full',done:{},ls:{},seen:0}};
-let S=fresh();
-
-const has=k=>{const f=F.find(x=>x.k===k),d=S.d[k];if(!d.on)return false;if(!f.n)return true;for(let i=0;i<f.n;i++){const x=d.v[i];if(x===null||x===undefined||x===''||!(x>=0))return false}return true};
-const val=(k,i=0)=>has(k)?Number(S.d[k].v[i]):null;
-const imp=f=>f.w>=20?{n:3,t:'Essencial'}:f.w>=15?{n:2,t:'Muito importante'}:{n:1,t:'Importante'};
-const assert=()=>F.reduce((a,f)=>a+(has(f.k)?f.w:0),0);
-const missing=()=>F.filter(f=>!has(f.k)).sort((a,b)=>b.w-a.w);
-const score=()=>S.a.reduce((a,v)=>a+(v||0),0);
-const level=()=>{const s=score();return s<=3?0:s<=7?1:2};
-function recs(quizOnly){
- const w={};Q.forEach((q,i)=>{if(S.a[i]!==null)w[q.l]=S.a[i]});
- const M=quizOnly?{}:analyze().M,u=v=>v!==null&&v!==undefined;
- const D=quizOnly?{}:{margem:u(M.m)&&M.m<.28,preco:u(M.m)&&M.m<.28,custo:!has('cmv'),caixa:u(M.gd)&&M.gd>5,ticket:u(M.t)&&M.t<30,giro:u(M.dias)&&M.dias>45,cmv:u(M.cv)&&(M.cv>1.05||M.cv<.95),pe:u(M.r)&&(M.r<0||(u(M.pe)&&M.fat/M.pe-1<.1))};
- let out=L.map((l,i)=>{const q=l.id in w&&w[l.id]<2,d=!!D[l.id];return{...l,i,why:q&&d?'Pelo seu teste e diagnóstico':q?'Pelo seu teste':d?'Pelo seu diagnóstico':'',sc:(l.id in w?w[l.id]:1)*10+l.lv}}).filter(l=>l.why);
- if(!out.length)out=L.map((l,i)=>({...l,i,why:'Para ir além',sc:l.lv})).filter(l=>l.lv>=2).slice(-3);
- return out.sort((a,b)=>a.sc-b.sc||a.i-b.i);
-}
-const asLabel=a=>a>=100?'Diagnóstico completo':a>=70?'Bom para decidir':a>=40?'Parcial: use com cuidado':a>0?'Só uma primeira leitura':'Nenhum dado ainda';
-
-function analyze(){
- const fat=val('fat'),cup=val('cup'),cmv=val('cmv'),fix=val('fix'),com=val('com'),est=val('est'),pag=val('cx',0),rec=val('cx',1);
- const m=fat&&cmv!==null?(fat-cmv)/fat:null;
- const t=fat&&cup?fat/cup:null;
- const cv=com!==null&&cmv?com/cmv:null;
- const r=fat&&cmv!==null&&fix!==null?fat-cmv-fix:null;
- const pe=m>0&&fix!==null?fix/m:null;
- const dias=est!==null&&cmv?est/(cmv/30):null;
- const gap=pag!==null?pag-rec:null;
- const gd=gap!==null&&fat?gap/(fat/30):null;
- const K=[];
- const card=(o)=>K.push(o);
- card({core:1,l:'Venda do mês',need:['fat'],v:fat!==null&&brl(fat),c:fat!==null&&['ok','recebido'],p:'Sozinha não diz se sobrou dinheiro. Quem responde isso é a margem.'});
- card({core:1,l:'Margem bruta',need:['fat','cmv'],v:m!==null&&pct(m),c:m!==null&&(m<.22?['bad','apertada']:m<.28?['warn','atenção']:['ok','saudável']),p:m!==null&&`De cada R$ 100 vendidos, sobram R$ ${Math.round(m*100)} depois de pagar o produto.`});
- card({core:1,l:'Ticket médio',need:['fat','cup'],v:t!==null&&brl(t),c:t!==null&&(t<30?['warn','cesta pequena']:['ok','bom']),p:t!==null&&`Cada cliente deixa em média ${brl(t)} no caixa (${num(cup)} cupons).`});
- card({core:1,l:'Compra × venda pelo custo',need:['com','cmv'],v:cv!==null&&pct(cv),c:cv!==null&&(cv>1.05?['warn','estoque crescendo']:cv<.95?['warn','estoque esvaziando']:['ok','equilibrado']),p:cv!==null&&`Comprou ${brl(com)} e vendeu ${brl(cmv)} pelo custo. ${cv>1?'O estoque cresceu':'O estoque diminuiu'} ${brl(Math.abs(com-cmv))}.`});
- card({l:'Resultado do mês',need:['fat','cmv','fix'],v:r!==null&&brl(r),c:r!==null&&(r<0?['bad','prejuízo']:r/fat<.03?['warn','no limite']:['ok','sobrou']),p:r!==null&&`${pct(r/fat)} da venda, depois do produto e das despesas fixas.`});
- card({l:'Ponto de equilíbrio',need:['fat','cmv','fix'],v:pe!==null&&brl(pe),c:pe!==null&&(fat<pe?['bad','abaixo']:fat/pe-1<.1?['warn','pouca folga']:['ok','com folga']),p:pe!==null&&(fat>=pe?`Venda mínima para empatar. Você está ${pct(fat/pe-1,0)} acima dela.`:`Venda mínima para empatar. Faltam ${brl(pe-fat)} por mês.`)});
- card({l:'Dias de estoque',need:['est','cmv'],v:dias!==null&&`${Math.round(dias)} dias`,c:dias!==null&&(dias>45?['warn','estoque alto']:dias<10?['warn','risco de faltar']:['ok','adequado']),p:dias!==null&&`O estoque de ${brl(est)} cobre esse tempo de venda, pelo custo.`});
- card({l:'Caixa dos próximos 30 dias',need:['cx','fat'],v:gap!==null&&(gap>0?'−':'+')+brl(Math.abs(gap)),c:gd!==null&&(gap<=0?['ok','folgado']:gd>10?['bad','apertado']:gd>5?['warn','atenção']:['ok','sob controle']),p:gd!==null&&(gap>0?`${brl(pag)} a pagar e ${brl(rec)} a receber. A diferença consome ${num(gd)} dias de venda.`:`Entra mais do que sai nos próximos 30 dias.`)});
- for(const k of K){k.miss=k.need.filter(n=>!has(n));}
-
- const FI=[],A=[];
- const add=(sev,t,p)=>FI.push({sev,t,p});
- const act=(id,h,t,d,why)=>A.push({id,h,t,d,why});
- if(cmv===null){add('bad','Sem o custo dos produtos, não existe margem','O sistema não vai chutar a sua margem. Lance o custo do que você vendeu no mês, ou pelo menos dos itens da curva A, e o diagnóstico fica 20% mais confiável.');act('cmv',0,'Lance o custo dos 20 itens que mais vendem','Comece pela nota fiscal mais recente. Já dá uma primeira margem confiável.','Falta o dado que mais pesa');}
- if(m!==null){
-  if(m<.22){add('bad',`Margem de ${pct(m)} está apertada`,'Abaixo da faixa comum para mercado pequeno. Antes de vender mais, confira se o custo está atualizado e se a curva C está com margem baixa demais.');act('m1',0,'Confira o custo dos itens mais vendidos','Nota nova com preço maior e etiqueta antiga é a causa mais comum de margem baixa.','Margem apertada');act('m2',1,'Suba a margem da curva C','Itens que o cliente não compara aceitam margem maior sem perder venda.','Margem apertada');}
-  else if(m<.28){add('warn',`Margem de ${pct(m)} pede atenção`,'Está na faixa de baixo. Pequenos ajustes de preço na curva C costumam resolver sem afastar cliente.');act('m2',1,'Suba a margem da curva C','Itens que o cliente não compara aceitam margem maior sem perder venda.','Margem pede atenção');}
-  else{add('ok',`Margem de ${pct(m)} está saudável`,'O foco agora é proteger essa margem: custo atualizado a cada nota e preço revisado todo mês.');act('m3',2,'Revise custo e preço todo mês','Uma hora por mês, sempre no mesmo dia. Protege a margem que você já tem.','Manter a margem');}
- }
- if(gd!==null&&gap>0){
-  if(gd>5){add(gd>10?'bad':'warn','Nos próximos 30 dias sai mais do que entra',`A pagar: ${brl(pag)}. A receber: ${brl(rec)}. Os ${brl(gap)} de diferença precisam sair das vendas do mês, o equivalente a ${num(gd)} dias de caixa. Planeje antes do vencimento, não no dia.`);act('cx1',0,'Monte o calendário de vencimentos','O que vence, quando e de onde sai o dinheiro. Um papel na parede já resolve.','Caixa apertado');}
-  if(gd>10)act('cx2',0,'Negocie prazo com os três maiores fornecedores','Empurrar 15 dias no maior boleto alivia o caixa sem custo.','Caixa apertado');
- }else if(gap!==null)add('ok','Caixa dos próximos 30 dias sob controle','O que entra cobre o que vence. Mantenha a lista atualizada toda semana.');
- if(t!==null){if(t<30){add('warn',`Ticket médio de ${brl(t)}: cesta pequena`,'Muita gente entra e sai com pouca coisa. Em mercado pequeno, subir o ticket costuma custar menos que trazer cliente novo.');act('t1',1,'Suba o ticket médio sem gastar com anúncio','Item de impulso no caixa, combos (café e açúcar, macarrão e molho) e curva A sempre completa.','Cesta pequena');}else add('ok',`Ticket médio de ${brl(t)}`,'Boa cesta por cliente. Garanta que a curva A nunca falte para não perder esse ticket.');}
- if(cv!==null){if(cv>1.05){add('warn',`O estoque cresceu ${brl(com-cmv)} neste mês`,`Você comprou ${pct(cv)} do que vendeu pelo custo. Um mês assim é normal; três seguidos viram dinheiro parado que não paga boleto.`);act('cv1',0,'Segure as compras dos itens lentos','Compre pela venda da última semana, não pelo desconto do fornecedor.','Estoque crescendo');}else if(cv<.95){add('warn','O estoque está esvaziando',`Você comprou ${pct(cv)} do que vendeu pelo custo. Se continuar, a curva A começa a faltar na prateleira.`);act('cv2',0,'Confira a falta de produtos da curva A','Prateleira vazia de item A é venda perdida.','Estoque esvaziando');}else add('ok',`Compra e venda equilibradas (${pct(cv)})`,'O que entra repõe o que sai, sem inchar nem esvaziar o estoque.');}
- if(r!==null&&r<0){add('bad',`O mês fechou com prejuízo de ${brl(-r)}`,'A venda não cobriu o produto e as despesas fixas. Olhe primeiro a margem, depois a maior despesa.');act('r1',0,'Revise a maior despesa fixa','Aluguel, energia e sistema são os primeiros candidatos a renegociação.','Prejuízo');}
- if(dias!==null&&dias>45){add('warn',`Estoque para ${Math.round(dias)} dias de venda`,'É muito capital parado para um mercado pequeno. Liquide o que está parado e compre menos do que gira devagar.');act('e1',1,'Faça uma ação com os itens parados há mais de 60 dias','Leve três, pague dois, ou ponta de gôndola. Libera dinheiro sem vender um real a mais.','Estoque alto');}
- const ms=missing().filter(f=>f.k!=='cmv').slice(0,2);
- ms.forEach(f=>act('falta-'+f.k,0,`Envie: ${f.t.toLowerCase()}`,`Deixa o diagnóstico ${f.w}% mais confiável.`,'Dado faltando'));
- act('ref',2,'Refaça o diagnóstico no mês que vem','Comparar mês a mês mostra se o plano está funcionando.','Acompanhar');
- const o={bad:0,warn:1,ok:2};FI.sort((a,b)=>o[a.sev]-o[b.sev]);
- return{K,FI,A,m,M:{m,t,cv,r,pe,gd,dias,fat}};
-}
-
-const groupOf=i=>ST[i].g;
-const firstOf=g=>ST.findIndex(s=>s.g===g);
-const reached=g=>S.seen>=firstOf(g);
-
-function header(){
- const st=ST[S.s],gi=G.findIndex(g=>g.id===st.g);
- const nav=G.map((g,i)=>`<button data-go="${firstOf(g.id)}" class="${i===gi?'cur':i<gi?'done':''}" ${reached(g.id)||i<=gi?'':'disabled'} ${i===gi?'aria-current="step"':''}><i>${i<gi?'✓':i+1}</i>${g.t}</button>`).join('');
- const p=S.s/(ST.length-1)*100;
- return `<div class="top"><header><button class="brand" data-go="0" aria-label="Voltar ao início">${logo}Prumo <small>diagnóstico para mercados</small></button>${st.g?`<nav aria-label="Etapas">${nav}</nav><span class="mob">${gi+1} de ${G.length} · ${G[gi].t}</span>`:''}</header>${st.g?`<div id="hbar"><b style="width:${p}%"></b></div>`:''}</div>`;
-}
-
-function vInicio(){
- return `<section class="heroband"><div class="heroin"><div>
- <span class="tag">Para mercados e mercearias</span>
- <h1 style="margin-top:18px">Descubra onde o seu mercado perde dinheiro</h1>
- <p class="lead">Você informa os números que tem, o sistema mostra margem, ticket, estoque e caixa, aponta o problema e entrega um plano. Quanto menos dados, menor a certeza, e ele diz isso com todas as letras.</p>
- <div class="choices">
-  <button class="choice main" data-go="1"><b>Já tenho um mercado</b><span>Diagnóstico em 5 minutos</span></button>
-  <button class="choice" disabled aria-disabled="true"><b>Quero abrir o meu</b><span>Em breve: plano de abertura</span></button>
- </div>
- <div class="howrow">${['Teste de perfil','Seus dados','Diagnóstico','Plano e lições'].map((t,i)=>`<span><i>${i+1}</i>${t}</span>`).join('')}</div>
- </div>
- <div class="receipt" aria-label="Exemplo de diagnóstico em formato de cupom">
-  <h3>DIAGNÓSTICO DO MÊS</h3><p class="sub">Mercado exemplo · dados fictícios</p><hr>
-  <div class="rl"><span>Venda do mês</span><b>R$ 85.000</b></div>
-  <div class="rl"><span>Margem bruta</span><b class="o">32,0%</b></div>
-  <div class="rl"><span>Ticket médio</span><b class="w">R$ 25</b></div>
-  <div class="rl"><span>Estoque no mês</span><b class="w">+R$ 4.200</b></div>
-  <div class="rl"><span>Caixa 30 dias</span><b class="w">−R$ 18.000</b></div><hr>
-  <div class="rl tot"><span>Resultado</span><b>R$ 8.500</b></div>
-  <div class="rl"><span>Confiança</span><b>100%</b></div>
-  <p class="foot">3 ações para esta semana</p>
- </div></div></section>`;
-}
-
-function vQ(i){
- const q=Q[i],a=S.a[i];
- return `<div class="wrap"><div class="qwrap">
- <div class="dots" aria-hidden="true">${Q.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>
- <p class="eyebrow">Teste de perfil · pergunta ${i+1} de ${Q.length}</p>
- <h2>${q.t}</h2>
- <div class="opts" role="radiogroup" aria-label="${esc(q.t)}">${q.o.map((o,j)=>`<button class="opt" role="radio" id="q${i}o${j}" aria-checked="${a===j}" data-ans="${i}:${j}"><i></i>${o}</button>`).join('')}</div>
- <p class="small">Não existe resposta certa. O resultado só muda a linguagem do sistema e a ordem do que ele vai te ensinar.</p>
- </div></div>`;
-}
-
-function vRes(){
- const lv=level();
- const nx=[['Seus dados','Você informa os números do mês: venda, custos, estoque e contas. Só o que tiver. Leva uns 3 minutos.'],['Diagnóstico','Mostramos como o seu mercado está e o que pede atenção, sem chutar o que faltar.'],['Plano de ação','O que fazer esta semana, em 30 e em 90 dias, a partir do que o diagnóstico encontrou.'],['Lições para você','Leituras curtas, escolhidas pelas suas respostas e pelo seu diagnóstico.']];
- return `<div class="wrap"><div class="res"><div>
- <p class="eyebrow">Seu perfil · ${score()} de 10 pontos</p>
- <h2>${LV[lv].n}</h2>
- <p class="lead">${LV[lv].d}</p>
- <div class="lvl">${LV.map((l,i)=>`<div class="${i===lv?'on':''}"><b>${l.n}</b><span>${l.r}</span></div>`).join('')}</div>
- </div>
- <div class="first"><h3>O que vem agora</h3>
- <ol>${nx.map(([t,d])=>`<li><div>${t}<small>${d}</small></div></li>`).join('')}</ol></div>
- </div></div>`;
-}
-
-function fieldHTML(f){
- const d=S.d[f.k];
- let body='';
- if(d.on){
-  if(f.n)body=`<div class="ins">${Array.from({length:f.n},(_,i)=>`<label for="in-${f.k}-${i}">${f.lb?f.lb[i]:f.u?'Quantidade no mês':'Valor no mês'}<span class="inp">${f.u?'':'<span>R$</span>'}<input id="in-${f.k}-${i}" inputmode="numeric" autocomplete="off" data-f="${f.k}" data-i="${i}" value="${d.v[i]!=null&&d.v[i]!==''?num(d.v[i]):''}" placeholder="0">${f.u?`<span>${f.u}</span>`:''}</span></label>`).join('')}</div>`;
-  else body=`<div class="file"><b>vendas-por-produto.xlsx</b> · 1.850 itens (arquivo de exemplo)</div>`;
- }
- return `<div class="field ${d.on?'':'off'}"><div class="fh"><div><h3>${f.t}<span class="wt w${imp(f).n}">${imp(f).t}</span></h3><p>${f.d}</p>${d.on?'':`<p class="offmsg">Tudo bem. No diagnóstico, a gente mostra o que esse dado mudaria.</p>`}</div>
- <button class="sw" role="switch" id="sw-${f.k}" aria-checked="${d.on}" data-tg="${f.k}" aria-label="Tenho o dado ${esc(f.t)}"><span>${d.on?'Tenho':'Não tenho'}</span><i></i></button></div>${body}</div>`;
-}
-
-
-function vDados(g){
- return `<div class="wrap">
- <p class="eyebrow">Seus dados · ${g+1} de 3</p>
- <h2>${DG[g].t}</h2><p class="lead">${DG[g].d} Cada dado que você informa deixa o diagnóstico mais confiável. Não tem algum? Pode pular: a gente avisa o que ficou de fora.</p>
- ${g===0?`<div class="tryrow"><span>Para testar, preencha com:</span>${PRESETS.map(p=>`<button data-preset="${p.id}" class="${S.preset===p.id?'on':''}">${p.t}</button>`).join('')}</div>`:''}
- <div class="dgrid"><div class="fields">${F.filter(f=>f.g===g).map(fieldHTML).join('')}
- <p class="small">No produto, estes dados viriam de planilha, foto da nota ou integração com o sistema do caixa. Os valores de exemplo são fictícios.</p></div></div></div>`;
-}
-
-function kpiHTML(k){
- if(k.miss.length){const f=F.find(x=>x.k===k.miss[0]);return `<div class="kpi lk"><span class="kl">${k.l}</span><span class="kv">Sem dado</span><span class="chip c-lock">falta ${k.miss.map(n=>F.find(x=>x.k===n).t.toLowerCase()).join(' e ')}</span><button class="link" data-go="${firstOf('dados')+f.g}" style="align-self:flex-start">Adicionar dado</button></div>`}
- return `<div class="kpi ${k.core?'core':''}"><span class="kl">${k.l}</span><span class="kv">${k.v}</span><span class="chip c-${k.c[0]}">${k.c[1]}</span><p>${k.p}</p></div>`;
-}
-
-function aStrip(){
- const a=assert(),ms=missing();
- return `<div class="astrip"><strong>${a}%</strong><span>de confiança · ${asLabel(a)}</span><div class="ab"><b style="width:${a}%"></b></div>${ms.length?`<button class="btn gh sm" data-go="${firstOf('dados')+ms[0].g}">Adicionar ${ms[0].t.toLowerCase()} (+${ms[0].w}%)</button>`:''}</div>`;
-}
-
-function vDiag(){
- const {K}=analyze();
- return `<div class="wrap"><p class="eyebrow">Diagnóstico · os números</p>
- <h2>Como o seu mercado está este mês</h2>${aStrip()}<p class="ahelp">A confiança mostra quanto dos dados necessários você informou. Indicador sem dado aparece como "Sem dado": o sistema não chuta.</p>
- <p class="sec">Os quatro números que um consultor pede primeiro</p>
- <div class="kgrid">${K.filter(k=>k.core).map(kpiHTML).join('')}</div>
- <p class="sec">Saúde do negócio</p>
- <div class="kgrid">${K.filter(k=>!k.core).map(kpiHTML).join('')}</div></div>`;
-}
-
-function vAchados(){
- const {FI,m}=analyze(),bad=FI.filter(f=>f.sev!=='ok').length;
- const lo=15,hi=45,P=x=>(x-lo)/(hi-lo)*100;
- const bench=m!==null?`<div class="bench"><h3>Você frente à sua região</h3><p class="small" style="margin-top:4px">Visão futura, exemplo ilustrativo: com muitos mercados usando, a comparação vem de dados anônimos reais. A faixa abaixo não é dado de mercado.</p>
- <div class="scale" role="img" aria-label="Sua margem de ${pct(m)} frente à faixa ilustrativa de 26% a 34%"><div class="band" style="left:${P(26)}%;width:${P(34)-P(26)}%"></div><div class="mk" style="left:${Math.max(0,Math.min(100,P(m*100)))}%"></div></div>
- <div class="ax"><span>15%</span><span>faixa ilustrativa 26% a 34% · você ${pct(m)}</span><span>45%</span></div></div>`:'';
- return `<div class="wrap"><p class="eyebrow">Diagnóstico · o que está acontecendo</p>
- <h2>${bad?`${bad} ${bad>1?'pontos pedem':'ponto pede'} atenção`:'Nenhum ponto crítico este mês'}</h2>
- <p class="lead">Do mais urgente para o que já está bem. Cada ponto vira uma ação no plano.</p>
- <div class="finds">${FI.map(f=>`<div class="find"><span class="dot d-${f.sev}"></span><div><h3>${f.t}</h3><p>${f.p}</p></div></div>`).join('')}</div>${bench}</div>`;
-}
-
-function vPlano(){
- const {A}=analyze();
- return `<div class="wrap"><p class="eyebrow">Plano de execução</p>
- <h2>O que fazer, e quando</h2>
- <p class="lead">Cada ação nasce de um ponto do diagnóstico. Comece pela coluna da esquerda: é o que resolve mais rápido.</p>
- <div class="pcols">${H.map((h,i)=>{const it=A.filter(a=>a.h===i);return `<div class="pcol"><h3>${h}<span>${it.length}</span></h3>${it.length?it.map(a=>`<div class="act"><span><b>${a.t}</b><small>${a.d}</small><span class="why chip c-${a.why==='Acompanhar'||a.why==='Manter a margem'?'ok':a.why==='Dado faltando'?'lock':'warn'}">${a.why}</span></span></div>`).join(''):'<p class="empty">Nada para este prazo.</p>'}</div>`}).join('')}</div></div>`;
-}
-
-function vAbc(){
- const t={A:[180,'10% dos itens, 80% da venda. Nunca podem faltar, e o preço precisa ser competitivo.'],B:[420,'Vendem de vez em quando. Parte deles está descendo para a C.'],C:[1250,'68% dos itens para só 8% da venda. É aqui que o dinheiro fica parado.']};
- const est=val('est'),cmv=val('cmv');
- return `<div class="wrap"><p class="eyebrow">Aprender · curva ABC</p>
- <h2>Poucos itens pagam a conta</h2>
- <p class="lead">Os itens da curva A fazem cerca de 80% da venda: neles, preço e falta na prateleira mandam. Os da curva C vendem pouco, aceitam margem maior e são onde o estoque encalha.</p>
- <div class="abc"><div><div class="rows">${ABC.map(([n,p,c])=>`<div class="row"><span>${n}</span><span class="tr"><b class="k-${c}" style="width:${p/24*100}%"></b></span><em>${p}%</em></div>`).join('')}</div>
- <p class="note">Participação na venda por categoria · exemplo ilustrativo de um mercado${has('abc')?', a partir do arquivo de exemplo':''}.</p></div>
- <div class="tiles">${Object.entries(t).map(([k,[n,d]])=>`<div class="tile"><span class="L k-${k}">${k}</span><b>Curva ${k} · ${num(n)} itens</b><small>${d}</small></div>`).join('')}
- <div class="honest">${est!==null&&cmv?`Seu estoque de <b>${brl(est)}</b> cobre <b>${Math.round(est/(cmv/30))} dias</b> de venda. `:''}Para dizer <b>quanto</b> está parado na curva C, o sistema precisa do estoque por produto. Ele não estima esse valor com proporções de outro mercado.</div></div></div></div>`;
-}
-
-function vLicoes(){
- const ord=recs(),dn=ord.filter(l=>S.ls[l.id]).length;
- return `<div class="wrap"><p class="eyebrow">Aprender · lições</p>
- <h2>${ord.length} lições escolhidas para você</h2>
- <p class="lead">Escolhidas a partir das suas respostas no teste e do que o diagnóstico encontrou. Comece pela primeira.</p>
- <div class="pprog"><div class="ab"><b style="width:${ord.length?dn/ord.length*100:0}%"></b></div><span class="num">${dn} de ${ord.length} concluídas</span></div>
- <div class="lgrid">${ord.map(l=>{const d=!!S.ls[l.id];return `<button class="les ${d?'done':''}" id="les-${l.id}" data-les="${l.id}"><span class="meta"><span>Nível ${l.lv}</span><span>${l.m} min</span><span class="rec">${l.why}</span></span><b>${l.t}</b><span class="go">${d?'<span class="okd">✓ Concluída</span> · Ler de novo':'Ler lição'}</span></button>`}).join('')}</div></div>`;
-}
-
-function footer(){
- const st=ST[S.s],i=S.s;
- if(i===0)return '';
- const isQ=st.id[0]==='q'&&st.g==='perfil';
- const lbl={resultado:'Informar meus dados',d2:'Ver diagnóstico',diag:'O que está acontecendo',achados:'Montar o plano',plano:'Aprender',abc:'Ver lições',licoes:'Voltar ao diagnóstico'}[st.id]||'Próximo';
- const dis=isQ&&S.a[+st.id.slice(1)]===null;
- const gi=G.findIndex(g=>g.id===st.g),gs=ST.filter(s=>s.g===st.g),pos=gs.indexOf(st);
- return `<footer><button class="btn gh" data-back>Voltar</button><span class="mid">${G[gi].t}${gs.length>1?` · ${pos+1} de ${gs.length}`:''}</span><button class="btn pri" id="next" data-next ${dis?'disabled':''}>${lbl}</button></footer>`;
-}
-
-const V={inicio:vInicio,resultado:vRes,d0:()=>vDados(0),d1:()=>vDados(1),d2:()=>vDados(2),diag:vDiag,achados:vAchados,plano:vPlano,abc:vAbc,licoes:vLicoes};
-
-function render(focusId){
- const st=ST[S.s];
- const body=st.id[0]==='q'&&st.g==='perfil'?vQ(+st.id.slice(1)):V[st.id]();
- app.className=S.s===0?'hero':'';
- app.innerHTML=header()+(S.s===0?body:`<main id="main">${body}</main>`)+footer();
- if(focusId){const e=document.getElementById(focusId);if(e)e.focus({preventScroll:true})}
- const h=st.g||'inicio';
- if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);
- save();
-}
-function go(i,focusFirst){
- S.s=Math.max(0,Math.min(ST.length-1,i));S.seen=Math.max(S.seen,S.s);render();
- const m=document.getElementById('main');if(m)m.scrollTop=0;
- if(focusFirst){const t=app.querySelector('h1,h2');if(t){t.tabIndex=-1;t.focus({preventScroll:true})}}
-}
-function save(){try{localStorage.setItem('prumo-v1',JSON.stringify(S))}catch(e){}}
-
-app.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b||b.disabled)return;
- if(b.dataset.go!==undefined)return go(+b.dataset.go,true);
- if(b.hasAttribute('data-next')){if(S.s===ST.length-1)return go(firstOf('diagnostico'),true);return go(S.s+1,true)}
- if(b.hasAttribute('data-back'))return go(S.s-1,true);
- if(b.dataset.ans){const[i,j]=b.dataset.ans.split(':').map(Number);S.a[i]=j;render(b.id);
-  const here=S.s;setTimeout(()=>{if(S.s===here)go(S.s+1,false);const n=document.getElementById('next')||app.querySelector('.opt');if(n)n.focus({preventScroll:true})},280);return}
- if(b.dataset.tg){const d=S.d[b.dataset.tg];d.on=!d.on;S.preset='';render(b.id);return}
- if(b.dataset.preset){const p=PRESETS.find(x=>x.id===b.dataset.preset);for(const f of F){S.d[f.k]={on:p.on.includes(f.k),v:p.id==='zero'?[]:(EX[f.k]||[]).slice()}}S.preset=p.id;render();return}
- if(b.dataset.les)return openLesson(b.dataset.les);
-});
-app.addEventListener('input',e=>{
- const t=e.target;if(!t.dataset.f)return;
- const raw=t.value.replace(/\D/g,'').slice(0,10);
- S.d[t.dataset.f].v[+t.dataset.i]=raw===''?null:Number(raw);
- const pos=t.value.length-t.selectionStart;t.value=raw===''?'':num(Number(raw));
- const np=Math.max(0,t.value.length-pos);try{t.setSelectionRange(np,np)}catch(_){}
- S.preset='';save();
-});
-function openLesson(id){
- const l=L.find(x=>x.id===id),ord=recs(),k=ord.findIndex(x=>x.id===id),nx=[...ord.slice(k+1),...ord.slice(0,Math.max(k,0))].find(x=>!S.ls[x.id]&&x.id!==id);
- dlg.innerHTML=`<div class="dlg"><p class="eyebrow">Nível ${l.lv} · ${l.m} min de leitura</p><h2>${l.t}</h2>${l.p.map(p=>`<p>${p}</p>`).join('')}<div class="ex"><b>No exemplo:</b> ${l.ex}</div>
- <div class="acts" style="gap:10px">${nx?`<button class="btn gh" data-les="${nx.id}" data-from="${l.id}">Próxima: ${nx.t}</button>`:''}<button class="btn pri" data-close data-done="${l.id}">Entendi</button></div></div>`;
- if(!dlg.open)dlg.showModal();
- dlg.querySelector('[data-close]').focus();
-}
-dlg.addEventListener('click',e=>{const b=e.target.closest('button');
- if(b&&(b.dataset.done||b.dataset.from)){S.ls[b.dataset.done||b.dataset.from]=true;render()}
- if(e.target===dlg||(b&&b.hasAttribute('data-close'))){dlg.close();const c=b&&document.getElementById('les-'+b.dataset.done);if(c)c.focus();return}
- if(b&&b.dataset.les)openLesson(b.dataset.les)});
-document.addEventListener('keydown',e=>{
- if(dlg.open||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
- const st=ST[S.s];
- if(st.id[0]==='q'&&st.g==='perfil'&&/^[1-3]$/.test(e.key)){const i=+st.id.slice(1);const b=document.getElementById(`q${i}o${+e.key-1}`);if(b)b.click()}
-});
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);const cur=ST[S.s].g||'inicio';if(h===cur)return;if(h==='inicio'||!h)return go(0);const i=firstOf(h);if(i>=0)go(i,true)});
-
-function start(data){
- let d=data&&data.S;
- if(!d){try{d=JSON.parse(localStorage.getItem('prumo-v1')||'null')}catch(e){d=null}}
- if(d&&d.d&&Array.isArray(d.a)){S=Object.assign(fresh(),d);for(const f of F)if(!S.d[f.k])S.d[f.k]={on:false,v:[]}}
- const h=location.hash.slice(1),i=h&&h!=='inicio'?firstOf(h):-1;
- if(i>=0&&!data?.S){S.s=i;S.seen=Math.max(S.seen,i)}
- render();
-}
-window.claude?.hot?.snapshot?.(()=>({S}));
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-}
-</script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

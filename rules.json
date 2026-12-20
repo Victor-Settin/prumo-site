@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "questions": [
+    {"id": "margem", "text": "Você sabe quanto sobra de cada venda, depois de pagar o produto?", "lesson": "margem",
+     "options": ["Não sei, só olho o que entra no caixa", "Tenho uma ideia geral, uma margem única para tudo", "Sei por categoria ou por produto"]},
+    {"id": "custo", "text": "Os custos dos produtos estão lançados em algum lugar?", "lesson": "custo",
+     "options": ["Não lanço custo, só o preço de venda", "Lanço de alguns produtos, quando dá", "Todos os custos estão atualizados no sistema"]},
+    {"id": "caixa", "text": "Você sabe quanto tem para pagar e receber nos próximos 30 dias?", "lesson": "caixa",
+     "options": ["Descubro quando vence", "Tenho uma lista, mas não atualizo sempre", "Controlo o fluxo de caixa toda semana"]},
+    {"id": "preco", "text": "Como você define o preço de venda?", "lesson": "preco",
+     "options": ["Copio o concorrente ou uso um percentual fixo", "Custo mais uma margem, igual para tudo", "Margem diferente para as curvas A, B e C"]},
+    {"id": "giro", "text": "Você sabe quais produtos mais vendem e quais estão parados?", "lesson": "giro",
+     "options": ["Sei de cabeça os principais", "Olho um relatório de vez em quando", "Acompanho a curva ABC e o giro do estoque"]}
+  ],
+  "weakAnswerBelow": 2,
+  "levels": [
+    {"name": "Empresário de balcão", "range": "0 a 3 pontos", "maxScore": 3,
+     "text": "Você conhece cada cliente e cada prateleira, mas os números ficam na cabeça. Vamos falar simples, um passo de cada vez, começando pelo que mais pesa no bolso."},
+    {"name": "Em organização", "range": "4 a 7 pontos", "maxScore": 7,
+     "text": "Você já anota boa parte do que importa. O próximo salto é usar esses números para decidir preço, compra e caixa, e não só para conferir."},
+    {"name": "Gestor analítico", "range": "8 a 10 pontos", "maxScore": 10,
+     "text": "Você já trabalha com margem, curva e fluxo de caixa. O sistema vai direto aos detalhes: cenários, ponto de equilíbrio e comparação com a região."}
+  ],
+  "groups": [
+    {"title": "Vendas", "text": "Comece pelo que entra no caixa."},
+    {"title": "Custos e compras", "text": "É aqui que aparece quanto realmente sobra."},
+    {"title": "Estoque e caixa", "text": "Onde o dinheiro fica parado e o que vence nos próximos 30 dias."}
+  ],
+  "fields": [
+    {"key": "fat", "group": 0, "title": "Venda do mês", "text": "Quanto o mercado faturou no mês.", "weight": 15, "inputs": [{"label": "Valor no mês"}]},
+    {"key": "cup", "group": 0, "title": "Número de cupons", "text": "Quantas vendas passaram no caixa. Junto com a venda, revela o ticket médio.", "weight": 15, "inputs": [{"label": "Quantidade no mês", "unit": "cupons"}]},
+    {"key": "abc", "group": 0, "title": "Vendas por produto", "text": "O relatório de vendas por item, que permite montar a curva ABC.", "weight": 10, "file": {"name": "vendas-por-produto.xlsx", "detail": "1.850 itens (arquivo de exemplo)"}},
+    {"key": "cmv", "group": 1, "title": "Custo dos produtos vendidos", "text": "Quanto custou o que você vendeu (CMV). Sem isso, não existe margem.", "weight": 20, "inputs": [{"label": "Valor no mês"}]},
+    {"key": "fix", "group": 1, "title": "Despesas fixas", "text": "Aluguel, equipe, luz, sistema: o que vence todo mês.", "weight": 10, "inputs": [{"label": "Valor no mês"}]},
+    {"key": "com", "group": 1, "title": "Compras do mês", "text": "Mercadoria comprada no mês, pelo custo.", "weight": 10, "inputs": [{"label": "Valor no mês"}]},
+    {"key": "est", "group": 2, "title": "Valor em estoque", "text": "Quanto há na prateleira e no depósito, pelo custo.", "weight": 10, "inputs": [{"label": "Valor no mês"}]},
+    {"key": "cx", "group": 2, "title": "Contas a pagar e a receber", "text": "O que vence e o que entra nos próximos 30 dias.", "weight": 10, "inputs": [{"label": "A pagar em 30 dias"}, {"label": "A receber em 30 dias"}]}
+  ],
+  "importance": [
+    {"minWeight": 20, "label": "Essencial", "tone": 3},
+    {"minWeight": 15, "label": "Muito importante", "tone": 2},
+    {"minWeight": 0, "label": "Importante", "tone": 1}
+  ],
+  "confidence": [
+    {"min": 100, "label": "Diagnóstico completo"},
+    {"min": 70, "label": "Bom para decidir"},
+    {"min": 40, "label": "Parcial: use com cuidado"},
+    {"min": 1, "label": "Só uma primeira leitura"},
+    {"min": 0, "label": "Nenhum dado ainda"}
+  ],
+  "presets": [
+    {"id": "full", "label": "Exemplo completo", "values": {"fat": [85000], "cup": [3400], "abc": [], "cmv": [57800], "fix": [18700], "com": [62000], "est": [42000], "cx": [24000, 6000]}},
+    {"id": "part", "label": "Só venda e despesas", "values": {"fat": [85000], "fix": [18700]}},
+    {"id": "zero", "label": "Em branco", "values": {}}
+  ],
+  "indicators": [
+    {"id": "venda", "label": "Venda do mês", "core": true, "needs": ["fat"],
+     "text": "Sozinha não diz se sobrou dinheiro. Quem responde isso é a margem.",
+     "bands": [{"sev": "ok", "chip": "recebido"}]},
+    {"id": "margem", "label": "Margem bruta", "core": true, "needs": ["fat", "cmv"],
+     "text": "De cada R$ 100 vendidos, sobram R$ {sobra100} depois de pagar o produto.",
+     "bands": [
+       {"if": {"lt": 0.22}, "sev": "bad", "chip": "apertada", "tag": "Margem apertada",
+        "finding": {"title": "Margem de {margem} está apertada", "text": "Abaixo da faixa comum para mercado pequeno. Antes de vender mais, confira se o custo está atualizado e se a curva C está com margem baixa demais."},
+        "actions": ["conferir_custo", "margem_curva_c"], "lessons": ["margem", "preco"]},
+       {"if": {"lt": 0.28}, "sev": "warn", "chip": "atenção", "tag": "Margem pede atenção",
+        "finding": {"title": "Margem de {margem} pede atenção", "text": "Está na faixa de baixo. Pequenos ajustes de preço na curva C costumam resolver sem afastar cliente."},
+        "actions": ["margem_curva_c"], "lessons": ["margem", "preco"]},
+       {"sev": "ok", "chip": "saudável", "tag": "Manter a margem",
+        "finding": {"title": "Margem de {margem} está saudável", "text": "O foco agora é proteger essa margem: custo atualizado a cada nota e preço revisado todo mês."},
+        "actions": ["proteger_margem"]}
+     ]},
+    {"id": "ticket", "label": "Ticket médio", "core": true, "needs": ["fat", "cup"],
+     "text": "Cada cliente deixa em média {ticket} no caixa ({cupons} cupons).",
+     "bands": [
+       {"if": {"lt": 30}, "sev": "warn", "chip": "cesta pequena", "tag": "Cesta pequena",
+        "finding": {"title": "Ticket médio de {ticket}: cesta pequena", "text": "Muita gente entra e sai com pouca coisa. Em mercado pequeno, subir o ticket costuma custar menos que trazer cliente novo."},
+        "actions": ["subir_ticket"], "lessons": ["ticket"]},
+       {"sev": "ok", "chip": "bom",
+        "finding": {"title": "Ticket médio de {ticket}", "text": "Boa cesta por cliente. Garanta que a curva A nunca falte para não perder esse ticket."}}
+     ]},
+    {"id": "compra_venda", "label": "Compra × venda pelo custo", "core": true, "needs": ["com", "cmv"],
+     "text": "Comprou {compras} e vendeu {cmv} pelo custo. O estoque {direcao} {diferenca}.",
+     "bands": [
+       {"if": {"gt": 1.05}, "sev": "warn", "chip": "estoque crescendo", "tag": "Estoque crescendo",
+        "finding": {"title": "O estoque cresceu {diferenca} neste mês", "text": "Você comprou {cv} do que vendeu pelo custo. Um mês assim é normal; três seguidos viram dinheiro parado que não paga boleto."},
+        "actions": ["segurar_compras"], "lessons": ["cmv"]},
+       {"if": {"lt": 0.95}, "sev": "warn", "chip": "estoque esvaziando", "tag": "Estoque esvaziando",
+        "finding": {"title": "O estoque está esvaziando", "text": "Você comprou {cv} do que vendeu pelo custo. Se continuar, a curva A começa a faltar na prateleira."},
+        "actions": ["conferir_ruptura"], "lessons": ["cmv"]},
+       {"sev": "ok", "chip": "equilibrado",
+        "finding": {"title": "Compra e venda equilibradas ({cv})", "text": "O que entra repõe o que sai, sem inchar nem esvaziar o estoque."}}
+     ]},
+    {"id": "resultado", "label": "Resultado do mês", "needs": ["fat", "cmv", "fix"],
+     "text": "{resultado_pct} da venda, depois do produto e das despesas fixas.",
+     "bands": [
+       {"if": {"lt": 0}, "sev": "bad", "chip": "prejuízo", "tag": "Prejuízo",
+        "finding": {"title": "O mês fechou com prejuízo de {prejuizo}", "text": "A venda não cobriu o produto e as despesas fixas. Olhe primeiro a margem, depois a maior despesa."},
+        "actions": ["revisar_despesa"], "lessons": ["pe"]},
+       {"if": {"lt": 0.03}, "sev": "warn", "chip": "no limite", "lessons": ["pe"]},
+       {"sev": "ok", "chip": "sobrou"}
+     ]},
+    {"id": "equilibrio", "label": "Ponto de equilíbrio", "needs": ["fat", "cmv", "fix"],
+     "text": "Venda mínima para empatar. Você está {folga} acima dela.",
+     "bands": [
+       {"if": {"lt": 0}, "sev": "bad", "chip": "abaixo", "text": "Venda mínima para empatar. Faltam {falta} por mês.", "lessons": ["pe"]},
+       {"if": {"lt": 0.1}, "sev": "warn", "chip": "pouca folga", "lessons": ["pe"]},
+       {"sev": "ok", "chip": "com folga"}
+     ]},
+    {"id": "estoque_dias", "label": "Dias de estoque", "needs": ["est", "cmv"],
+     "text": "O estoque de {estoque} cobre esse tempo de venda, pelo custo.",
+     "bands": [
+       {"if": {"gt": 45}, "sev": "warn", "chip": "estoque alto", "tag": "Estoque alto",
+        "finding": {"title": "Estoque para {dias} dias de venda", "text": "É muito capital parado para um mercado pequeno. Liquide o que está parado e compre menos do que gira devagar."},
+        "actions": ["liquidar_parados"], "lessons": ["giro"]},
+       {"if": {"lt": 10}, "sev": "warn", "chip": "risco de faltar"},
+       {"sev": "ok", "chip": "adequado"}
+     ]},
+    {"id": "caixa_30d", "label": "Caixa dos próximos 30 dias", "needs": ["cx", "fat"],
+     "text": "{pagar} a pagar e {receber} a receber. A diferença consome {dias_venda} dias de venda.",
+     "bands": [
+       {"if": {"lte": 0}, "sev": "ok", "chip": "folgado", "text": "Entra mais do que sai nos próximos 30 dias.",
+        "finding": {"title": "Caixa dos próximos 30 dias sob controle", "text": "O que entra cobre o que vence. Mantenha a lista atualizada toda semana."}},
+       {"if": {"lte": 5}, "sev": "ok", "chip": "sob controle"},
+       {"if": {"lte": 10}, "sev": "warn", "chip": "atenção", "tag": "Caixa apertado",
+        "finding": {"title": "Nos próximos 30 dias sai mais do que entra", "text": "A pagar: {pagar}. A receber: {receber}. Os {diferenca} de diferença precisam sair das vendas do mês, o equivalente a {dias_venda} dias de caixa. Planeje antes do vencimento, não no dia."},
+        "actions": ["calendario"], "lessons": ["caixa"]},
+       {"sev": "bad", "chip": "apertado", "tag": "Caixa apertado",
+        "finding": {"title": "Nos próximos 30 dias sai mais do que entra", "text": "A pagar: {pagar}. A receber: {receber}. Os {diferenca} de diferença precisam sair das vendas do mês, o equivalente a {dias_venda} dias de caixa. Planeje antes do vencimento, não no dia."},
+        "actions": ["calendario", "negociar_prazo"], "lessons": ["caixa"]}
+     ]}
+  ],
+  "missing": {
+    "cmv": {"sev": "bad", "tag": "Falta o dado que mais pesa",
+            "finding": {"title": "Sem o custo dos produtos, não existe margem", "text": "O sistema não vai chutar a sua margem. Lance o custo do que você vendeu no mês, ou pelo menos dos itens da curva A, e o diagnóstico fica 20% mais confiável."},
+            "actions": ["lancar_custo"], "lessons": ["custo"]}
+  },
+  "missingDataActions": {"count": 2, "skip": ["cmv"], "horizon": 0, "title": "Envie: {campo}", "text": "Deixa o diagnóstico {peso}% mais confiável.", "tag": "Dado faltando"},
+  "alwaysActions": ["refazer"],
+  "horizons": ["Esta semana", "Em 30 dias", "Em 90 dias"],
+  "actions": {
+    "lancar_custo": {"horizon": 0, "title": "Lance o custo dos 20 itens que mais vendem", "text": "Comece pela nota fiscal mais recente. Já dá uma primeira margem confiável."},
+    "conferir_custo": {"horizon": 0, "title": "Confira o custo dos itens mais vendidos", "text": "Nota nova com preço maior e etiqueta antiga é a causa mais comum de margem baixa."},
+    "margem_curva_c": {"horizon": 1, "title": "Suba a margem da curva C", "text": "Itens que o cliente não compara aceitam margem maior sem perder venda."},
+    "proteger_margem": {"horizon": 2, "title": "Revise custo e preço todo mês", "text": "Uma hora por mês, sempre no mesmo dia. Protege a margem que você já tem."},
+    "calendario": {"horizon": 0, "title": "Monte o calendário de vencimentos", "text": "O que vence, quando e de onde sai o dinheiro. Um papel na parede já resolve."},
+    "negociar_prazo": {"horizon": 0, "title": "Negocie prazo com os três maiores fornecedores", "text": "Empurrar 15 dias no maior boleto alivia o caixa sem custo."},
+    "subir_ticket": {"horizon": 1, "title": "Suba o ticket médio sem gastar com anúncio", "text": "Item de impulso no caixa, combos (café e açúcar, macarrão e molho) e curva A sempre completa."},
+    "segurar_compras": {"horizon": 0, "title": "Segure as compras dos itens lentos", "text": "Compre pela venda da última semana, não pelo desconto do fornecedor."},
+    "conferir_ruptura": {"horizon": 0, "title": "Confira a falta de produtos da curva A", "text": "Prateleira vazia de item A é venda perdida."},
+    "revisar_despesa": {"horizon": 0, "title": "Revise a maior despesa fixa", "text": "Aluguel, energia e sistema são os primeiros candidatos a renegociação."},
+    "liquidar_parados": {"horizon": 1, "title": "Faça uma ação com os itens parados há mais de 60 dias", "text": "Leve três, pague dois, ou ponta de gôndola. Libera dinheiro sem vender um real a mais."},
+    "refazer": {"horizon": 2, "title": "Refaça o diagnóstico no mês que vem", "text": "Comparar mês a mês mostra se o plano está funcionando.", "tag": "Acompanhar", "tone": "ok"}
+  },
+  "lessons": [
+    {"id": "margem", "level": 1, "minutes": 3, "title": "Margem não é markup",
+     "paragraphs": ["Markup é quanto você soma ao custo. Margem é quanto sobra do preço de venda depois de pagar o produto.", "Quem confunde os dois acha que ganha mais do que ganha. A conta da margem é sempre (preço − custo) ÷ preço."],
+     "example": "Custo de R$ 10 e venda a R$ 13: o markup é de 30%, mas a margem é de 23%."},
+    {"id": "custo", "level": 1, "minutes": 3, "title": "Por que lançar o custo muda tudo",
+     "paragraphs": ["Sem custo, o sistema só enxerga o que entra. Não dá para saber se um produto dá lucro ou prejuízo.", "Comece pela curva A: os poucos itens que fazem a maior parte da venda. Lançar o custo deles já dá uma margem confiável. Atualize sempre que chegar nota com preço novo."],
+     "example": "Em um mercado típico, cerca de 10% dos itens fazem 80% da venda. São eles que você lança primeiro."},
+    {"id": "caixa", "level": 1, "minutes": 4, "title": "Lucro no papel, buraco no caixa",
+     "paragraphs": ["Lucro é o que sobrou no mês. Caixa é o dinheiro que existe hoje para pagar o boleto de amanhã.", "Dá para ter lucro e faltar dinheiro: comprou estoque demais, vendeu a prazo ou os boletos venceram todos na mesma semana. Uma lista semanal do que vence e do que entra evita a maioria das surpresas."],
+     "example": "Lucro de R$ 8.500 no mês não paga um boleto de R$ 12.000 que vence no dia 5."},
+    {"id": "ticket", "level": 1, "minutes": 3, "title": "Ticket médio: vender mais para quem já entrou",
+     "paragraphs": ["Ticket médio é a venda dividida pelo número de cupons. Subir o ticket costuma custar menos que trazer cliente novo.", "Item de impulso perto do caixa, combos de itens que andam juntos (café e açúcar, macarrão e molho) e a curva A sempre completa na prateleira."],
+     "example": "Com 3.400 cupons no mês, subir o ticket de R$ 25 para R$ 27 rende R$ 6.800 a mais de venda."},
+    {"id": "preco", "level": 2, "minutes": 4, "title": "Adeus, margem única para tudo",
+     "paragraphs": ["Margem única trata o arroz igual ao chocolate importado. O cliente compara o preço do arroz; o do chocolate, quase nunca.", "Na curva A, margem menor e preço competitivo. Na curva C, margem maior, que compensa o estoque que gira devagar. A margem média sobe sem o cliente sentir."],
+     "example": "Arroz a 18% de margem atrai o cliente; molho especial a 40% paga a conta."},
+    {"id": "giro", "level": 2, "minutes": 5, "title": "Curva ABC e giro de estoque",
+     "paragraphs": ["A curva A são os poucos itens que fazem 80% da venda e nunca podem faltar. A curva C são os muitos que vendem pouco.", "Giro é quantas vezes o estoque se renova. Item que não gira é dinheiro dormindo na prateleira. Revise a curva C a cada trimestre: corte o que não vende e compre menos do que vende pouco."],
+     "example": "Estoque de R$ 42.000 com custo vendido de R$ 57.800 no mês cobre cerca de 22 dias de venda."},
+    {"id": "cmv", "level": 2, "minutes": 4, "title": "Compra × venda pelo custo",
+     "paragraphs": ["Compare o que você comprou com o que vendeu, os dois pelo custo.", "Perto de 100%, o estoque fica estável. Bem acima, o estoque cresce e o caixa paga essa conta. Bem abaixo, a prateleira esvazia e pode faltar produto. Um mês fora do padrão é normal; três seguidos é sinal."],
+     "example": "Comprou R$ 62.000 e vendeu R$ 57.800 pelo custo: 107%. O estoque cresceu R$ 4.200 no mês."},
+    {"id": "pe", "level": 3, "minutes": 5, "title": "Ponto de equilíbrio e cenários",
+     "paragraphs": ["Ponto de equilíbrio é a venda mínima para pagar o produto e as despesas fixas. A conta é despesas fixas ÷ margem.", "Use para testar cenários: se a margem cair 2 pontos, quanto mais você precisa vender? Se o aluguel subir, quanto a mais por dia?"],
+     "example": "Despesas de R$ 18.700 com margem de 32%: é preciso vender cerca de R$ 58.400 no mês para empatar."}
+  ],
+  "extraLessons": ["giro", "cmv", "pe"],
+  "benchmark": {"indicator": "margem", "bandMin": 0.26, "bandMax": 0.34, "axisMin": 0.15, "axisMax": 0.45},
+  "abcSample": {
+    "categories": [["Bebidas", 24, "A"], ["Carnes e frios", 19, "A"], ["Arroz e grãos", 15, "A"], ["Leite e derivados", 12, "A"], ["Limpeza", 10, "A"], ["Café e açúcar", 7, "B"], ["Higiene", 5, "B"], ["Doces e snacks", 4, "C"], ["Padaria", 2, "C"], ["Outros", 2, "C"]],
+    "curves": {"A": [180, "10% dos itens, 80% da venda. Nunca podem faltar, e o preço precisa ser competitivo."], "B": [420, "Vendem de vez em quando. Parte deles está descendo para a C."], "C": [1250, "68% dos itens para só 8% da venda. É aqui que o dinheiro fica parado."]}
+  }
+}
