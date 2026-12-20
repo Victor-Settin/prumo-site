@@ -418,15 +418,16 @@ function vQ(i){
 }
 
 function vRes(){
- const lv=level(),ord=recs(true).slice(0,3);
+ const lv=level();
+ const nx=[['Seus dados','Você informa os números do mês: venda, custos, estoque e contas. Só o que tiver. Leva uns 3 minutos.'],['Diagnóstico','Mostramos como o seu mercado está e o que pede atenção, sem chutar o que faltar.'],['Plano de ação','O que fazer esta semana, em 30 e em 90 dias, a partir do que o diagnóstico encontrou.'],['Lições para você','Leituras curtas, escolhidas pelas suas respostas e pelo seu diagnóstico.']];
  return `<div class="wrap"><div class="res"><div>
  <p class="eyebrow">Seu perfil · ${score()} de 10 pontos</p>
  <h2>${LV[lv].n}</h2>
  <p class="lead">${LV[lv].d}</p>
  <div class="lvl">${LV.map((l,i)=>`<div class="${i===lv?'on':''}"><b>${l.n}</b><span>${l.r}</span></div>`).join('')}</div>
  </div>
- <div class="first"><h3>O que vamos ver primeiro</h3>
- <ol>${ord.map(l=>`<li><div>${l.t}<small>Nível ${l.lv} · ${l.m} min de leitura</small></div></li>`).join('')}</ol></div>
+ <div class="first"><h3>O que vem agora</h3>
+ <ol>${nx.map(([t,d])=>`<li><div>${t}<small>${d}</small></div></li>`).join('')}</ol></div>
  </div></div>`;
 }
 
