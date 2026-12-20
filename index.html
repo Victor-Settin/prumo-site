@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prumo diagnóstico</title>
-<meta name="claude:search" content="Protótipo de um diagnóstico financeiro para mercados e mercearias pequenos, em etapas com botão Próximo. O dono responde um teste de perfil, informa os dados que tem e recebe indicadores como margem, ticket médio, compra versus venda e caixa, com nota de assertividade, plano de ação e lições. Visual limpo em verde escuro, estilo assistente passo a passo ou onboarding de app de gestão.">
+<meta name="claude:search" content="Protótipo de um diagnóstico financeiro para mercados e mercearias pequenos, em etapas com botão Próximo. O dono responde um teste de perfil, informa os dados que tem e recebe indicadores como margem, ticket médio, compra versus venda e caixa, com nota de confiança, plano de ação e lições. Visual limpo em verde escuro, estilo assistente passo a passo ou onboarding de app de gestão.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -118,7 +118,9 @@ mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,conic-gradie
 .fh{display:flex;gap:14px;align-items:flex-start}
 .fh div{flex:1}
 .fh p{color:var(--mut);font-size:14px;margin-top:3px}
-.wt{font-size:13px;font-weight:600;color:var(--gi);background:var(--okbg);border-radius:999px;padding:2px 9px;margin-left:6px;white-space:nowrap}
+.wt{display:inline-block;vertical-align:2px;font:600 13px Inter,sans-serif;border-radius:999px;padding:2px 10px;margin-left:8px;white-space:nowrap}
+.w3{background:var(--pri);color:var(--onpri)}.w2{background:var(--okbg);color:var(--ok)}.w1{background:var(--lockbg);color:var(--lock)}
+.offmsg{margin-top:10px;font-size:14px;color:var(--warn);font-weight:500}
 .sw{flex:none;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);background:none;border:0;padding:6px 0;min-height:44px}
 .sw i{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .2s}
 .sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
@@ -302,6 +304,7 @@ let S=fresh();
 
 const has=k=>{const f=F.find(x=>x.k===k),d=S.d[k];if(!d.on)return false;if(!f.n)return true;for(let i=0;i<f.n;i++){const x=d.v[i];if(x===null||x===undefined||x===''||!(x>=0))return false}return true};
 const val=(k,i=0)=>has(k)?Number(S.d[k].v[i]):null;
+const imp=f=>f.w>=20?{n:3,t:'Essencial'}:f.w>=15?{n:2,t:'Muito importante'}:{n:1,t:'Importante'};
 const assert=()=>F.reduce((a,f)=>a+(has(f.k)?f.w:0),0);
 const missing=()=>F.filter(f=>!has(f.k)).sort((a,b)=>b.w-a.w);
 const score=()=>S.a.reduce((a,v)=>a+(v||0),0);
@@ -334,7 +337,7 @@ function analyze(){
  const FI=[],A=[];
  const add=(sev,t,p)=>FI.push({sev,t,p});
  const act=(id,h,t,d,why)=>A.push({id,h,t,d,why});
- if(cmv===null){add('bad','Sem o custo dos produtos, não existe margem','O sistema não vai chutar a sua margem. Lance o custo do que você vendeu no mês, ou pelo menos dos itens da curva A, e o diagnóstico ganha 20% de assertividade.');act('cmv',0,'Lance o custo dos 20 itens que mais vendem','Comece pela nota fiscal mais recente. Já dá uma primeira margem confiável.','Falta o dado que mais pesa');}
+ if(cmv===null){add('bad','Sem o custo dos produtos, não existe margem','O sistema não vai chutar a sua margem. Lance o custo do que você vendeu no mês, ou pelo menos dos itens da curva A, e o diagnóstico fica 20% mais confiável.');act('cmv',0,'Lance o custo dos 20 itens que mais vendem','Comece pela nota fiscal mais recente. Já dá uma primeira margem confiável.','Falta o dado que mais pesa');}
  if(m!==null){
   if(m<.22){add('bad',`Margem de ${pct(m)} está apertada`,'Abaixo da faixa comum para mercado pequeno. Antes de vender mais, confira se o custo está atualizado e se a curva C está com margem baixa demais.');act('m1',0,'Confira o custo dos itens mais vendidos','Nota nova com preço maior e etiqueta antiga é a causa mais comum de margem baixa.','Margem apertada');act('m2',1,'Suba a margem da curva C','Itens que o cliente não compara aceitam margem maior sem perder venda.','Margem apertada');}
   else if(m<.28){add('warn',`Margem de ${pct(m)} pede atenção`,'Está na faixa de baixo. Pequenos ajustes de preço na curva C costumam resolver sem afastar cliente.');act('m2',1,'Suba a margem da curva C','Itens que o cliente não compara aceitam margem maior sem perder venda.','Margem pede atenção');}
@@ -349,7 +352,7 @@ function analyze(){
  if(r!==null&&r<0){add('bad',`O mês fechou com prejuízo de ${brl(-r)}`,'A venda não cobriu o produto e as despesas fixas. Olhe primeiro a margem, depois a maior despesa.');act('r1',0,'Revise a maior despesa fixa','Aluguel, energia e sistema são os primeiros candidatos a renegociação.','Prejuízo');}
  if(dias!==null&&dias>45){add('warn',`Estoque para ${Math.round(dias)} dias de venda`,'É muito capital parado para um mercado pequeno. Liquide o que está parado e compre menos do que gira devagar.');act('e1',1,'Faça uma ação com os itens parados há mais de 60 dias','Leve três, pague dois, ou ponta de gôndola. Libera dinheiro sem vender um real a mais.','Estoque alto');}
  const ms=missing().filter(f=>f.k!=='cmv').slice(0,2);
- ms.forEach(f=>act('falta-'+f.k,0,`Envie: ${f.t.toLowerCase()}`,`Sobe a assertividade do diagnóstico em ${f.w}%.`,'Dado faltando'));
+ ms.forEach(f=>act('falta-'+f.k,0,`Envie: ${f.t.toLowerCase()}`,`Deixa o diagnóstico ${f.w}% mais confiável.`,'Dado faltando'));
  act('ref',2,'Refaça o diagnóstico no mês que vem','Comparar mês a mês mostra se o plano está funcionando.','Acompanhar');
  const o={bad:0,warn:1,ok:2};FI.sort((a,b)=>o[a.sev]-o[b.sev]);
  return{K,FI,A,m};
@@ -385,7 +388,7 @@ function vInicio(){
   <div class="rl"><span>Estoque no mês</span><b class="w">+R$ 4.200</b></div>
   <div class="rl"><span>Caixa 30 dias</span><b class="w">−R$ 18.000</b></div><hr>
   <div class="rl tot"><span>Resultado</span><b>R$ 8.500</b></div>
-  <div class="rl"><span>Assertividade</span><b>100%</b></div>
+  <div class="rl"><span>Confiança</span><b>100%</b></div>
   <p class="foot">3 ações para esta semana</p>
  </div></div></section>`;
 }
@@ -421,23 +424,23 @@ function fieldHTML(f){
   if(f.n)body=`<div class="ins">${Array.from({length:f.n},(_,i)=>`<label for="in-${f.k}-${i}">${f.lb?f.lb[i]:f.u?'Quantidade no mês':'Valor no mês'}<span class="inp">${f.u?'':'<span>R$</span>'}<input id="in-${f.k}-${i}" inputmode="numeric" autocomplete="off" data-f="${f.k}" data-i="${i}" value="${d.v[i]!=null&&d.v[i]!==''?num(d.v[i]):''}" placeholder="0">${f.u?`<span>${f.u}</span>`:''}</span></label>`).join('')}</div>`;
   else body=`<div class="file"><b>vendas-por-produto.xlsx</b> · 1.850 itens (arquivo de exemplo)</div>`;
  }
- return `<div class="field ${d.on?'':'off'}"><div class="fh"><div><h3>${f.t}<span class="wt">+${f.w}%</span></h3><p>${f.d}</p></div>
+ return `<div class="field ${d.on?'':'off'}"><div class="fh"><div><h3>${f.t}<span class="wt w${imp(f).n}">${imp(f).t}</span></h3><p>${f.d}</p>${d.on?'':`<p class="offmsg">Sem esse dado, o diagnóstico fica ${f.w}% menos confiável.</p>`}</div>
  <button class="sw" role="switch" id="sw-${f.k}" aria-checked="${d.on}" data-tg="${f.k}" aria-label="Tenho o dado ${esc(f.t)}"><span>${d.on?'Tenho':'Não tenho'}</span><i></i></button></div>${body}</div>`;
 }
 
 function panelHTML(){
  const a=assert(),ms=missing();
- return `<div class="meter"><b class="num">${a}%</b><span>de assertividade</span></div>
+ return `<div class="meter"><b class="num">${a}%</b><span>de confiança</span></div>
  <div class="bar"><b style="width:${a}%"></b></div><p class="plabel">${asLabel(a)}</p>
  <ul class="plist">${F.map(f=>`<li class="${has(f.k)?'y':''}"><i>${has(f.k)?'✓':''}</i>${f.t}<span>${f.w}%</span></li>`).join('')}</ul>
- ${ms.length?`<p class="nextd">Próximo dado que mais vale: <b>${ms[0].t}</b> (+${ms[0].w}%)</p>`:`<p class="nextd"><b>Nada faltando.</b> O diagnóstico pode ser levado a sério de ponta a ponta.</p>`}
+ ${ms.length?`<p class="nextd">O dado que mais aumenta a confiança agora: <b>${ms[0].t}</b> (+${ms[0].w}%)</p>`:`<p class="nextd"><b>Nada faltando.</b> O diagnóstico pode ser levado a sério de ponta a ponta.</p>`}
  <div class="presets">${PRESETS.map(p=>`<button data-preset="${p.id}" class="${S.preset===p.id?'on':''}">${p.t}</button>`).join('')}</div>`;
 }
 
 function vDados(g){
  return `<div class="wrap">
  <p class="eyebrow">Seus dados · ${g+1} de 3</p>
- <h2>${DG[g].t}</h2><p class="lead">${DG[g].d} Informe só o que você tem: o que faltar, o sistema não inventa.</p>
+ <h2>${DG[g].t}</h2><p class="lead">${DG[g].d} Cada dado que você informa deixa o diagnóstico mais confiável. Não tem algum? Pode pular: a gente avisa o que ficou de fora.</p>
  <div class="dgrid"><div class="fields">${F.filter(f=>f.g===g).map(fieldHTML).join('')}
  <p class="small">No produto, estes dados viriam de planilha, foto da nota ou integração com o sistema do caixa. Os valores de exemplo são fictícios.</p></div>
  <aside class="panel" id="panel" aria-live="polite">${panelHTML()}</aside></div></div>`;
@@ -450,7 +453,7 @@ function kpiHTML(k){
 
 function aStrip(){
  const a=assert(),ms=missing();
- return `<div class="astrip"><strong>${a}%</strong><span>${asLabel(a)}</span><div class="ab"><b style="width:${a}%"></b></div>${ms.length?`<button class="btn gh sm" data-go="${firstOf('dados')+ms[0].g}">Adicionar ${ms[0].t.toLowerCase()} (+${ms[0].w}%)</button>`:''}</div>`;
+ return `<div class="astrip"><strong>${a}%</strong><span>de confiança · ${asLabel(a)}</span><div class="ab"><b style="width:${a}%"></b></div>${ms.length?`<button class="btn gh sm" data-go="${firstOf('dados')+ms[0].g}">Adicionar ${ms[0].t.toLowerCase()} (+${ms[0].w}%)</button>`:''}</div>`;
 }
 
 function vDiag(){
