@@ -294,14 +294,107 @@ header .sp{margin-left:auto}
 .alt2{text-align:center;font-size:14px;color:var(--mut);margin-top:12px}
 .nx-sp{flex:none;width:1px}
 @media(max-width:900px){.gate{grid-template-columns:1fr}.peek{display:none}}
+/* ---------- logged-in app ---------- */
+#app.shell{display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.side{background:var(--gd);color:#fff;display:flex;flex-direction:column;padding:18px 14px;gap:18px;overflow-y:auto}
+.sb-brand{display:flex;align-items:center;gap:10px;font:700 20px "Inter Tight",sans-serif;padding:4px 8px}
+.sb-brand svg{width:28px;height:28px}
+.sb-market{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.08);border-radius:14px;padding:10px}
+.sb-market i{font-style:normal;flex:none;width:38px;height:38px;border-radius:10px;background:var(--lime);color:var(--g);display:grid;place-items:center;font:700 17px "Inter Tight",sans-serif}
+.sb-market b{display:block;font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-market span{display:block;font-size:13px;color:#b8d6cd}
+.sb-nav{display:flex;flex-direction:column;gap:2px;margin:0;overflow:visible}
+.sb-nav button,.sb-foot button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:#cfe6de;padding:0 12px;min-height:46px;border-radius:12px;font-size:15px;font-weight:500;text-align:left}
+.sb-nav button svg,.sb-foot button svg{width:20px;height:20px;flex:none}
+.sb-nav button span,.sb-foot button span{flex:1}
+.sb-nav button:hover,.sb-foot button:hover{background:rgba(255,255,255,.07);color:#fff}
+.sb-nav button.on,.sb-foot button.on{background:var(--lime);color:var(--g);font-weight:600}
+.sb-nav em{font-style:normal;font-size:12px;font-weight:700;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--coral);color:#fff;display:grid;place-items:center}
+.sb-nav button.on em{background:var(--g);color:#fff}
+.sb-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:12px;display:flex;flex-direction:column;gap:2px}
+.sh-main{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:var(--soft)}
+.sh-top{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);min-height:72px;padding:10px clamp(16px,3vw,32px);gap:16px}
+.sh-top .tt{flex:1 1 auto;min-width:140px}
+.sh-top h1{font-size:22px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-top h1:focus{outline:0}
+.sh-top .tt span{display:block;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-top .tools{display:flex;align-items:center;gap:12px;flex:0 1 auto}
+@media(max-width:1180px){.sh-top .upd{display:none}}
+.per select{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px}
+.ss{font-size:13px;white-space:nowrap}.ss.ok{color:var(--ok)}.ss.mut{color:var(--mut)}.ss.err{color:var(--bad)}
+.av{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--g);color:#fff;font:700 16px "Inter Tight",sans-serif}
+.hamb{display:none;flex:none;width:44px;height:44px;border:0;background:none;border-radius:10px;color:var(--ink);place-items:center}
+.hamb svg{width:24px;height:24px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sh-body{overflow-y:auto}
+.sh-in{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,32px) clamp(16px,3vw,32px) 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card.mt{margin-top:16px}
+.card .ch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.card .ch h3{font-size:17px}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.conf{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.conf .cv{display:grid;gap:2px}.conf .cvr{display:flex;align-items:center;gap:12px}
+.conf .big{font:700 40px/1 "Inter Tight",sans-serif}
+.conf .cb{flex:1 1 260px;display:grid;gap:8px;justify-items:start}
+.conf .ab{width:100%;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.shell .k4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:16px}
+.conf .kl{font-size:14px;color:var(--mut);font-weight:500}
+.conf .ab b{display:block;height:100%;background:var(--pri)}
+.conf .link{text-align:left}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.mini{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.mini li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}
+.mini .dot{width:10px;height:10px;border-radius:50%;margin-top:7px}
+.mini b{display:block;font-size:15px;font-weight:600}
+.mini small{display:block;color:var(--mut);font-size:14px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nl{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.nl b{display:block;font:600 19px/1.3 "Inter Tight",sans-serif;margin-top:4px}
+.pnote{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap;background:var(--warnbg);color:var(--ink);border-radius:14px;padding:14px 18px;margin-bottom:16px}
+.pnote b{display:block;font-size:15px}.pnote span{font-size:14px;color:var(--mut)}
+.shell .sec{margin-top:28px}
+.shell .astrip{margin-top:0}
+.shell .kgrid{margin-top:12px}
+.dcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}
+.dcols .fields{gap:12px}
+.qa label{font-size:14px}
+.pfl b{font:700 22px "Inter Tight",sans-serif}
+.hbars{display:flex;gap:10px;align-items:flex-end;height:200px;overflow-x:auto;padding-bottom:4px}
+.hb{flex:1 0 56px;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.hbt{flex:1;width:100%;display:flex;align-items:flex-end;background:var(--soft);border-radius:8px;overflow:hidden}
+.hbt b{display:block;width:100%;background:var(--pri);border-radius:8px 8px 0 0;min-height:2px}
+.hbv{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hbl{font-size:13px;font-weight:600}
+.scroll{overflow-x:auto}
+.link.strong{font-weight:600;color:var(--ink)}
+.htab{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.htab th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.htab td{padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.htab tr.cur td{background:var(--soft)}
+.hv{display:inline-flex;align-items:center;gap:8px}.hv .dot{width:8px;height:8px;border-radius:50%}
+.scrim{display:none}
+@media(max-width:860px){
+ #app.shell{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:30;transform:translateX(-105%);transition:transform .22s ease;box-shadow:0 0 40px rgba(0,0,0,.3)}
+ .menu-open .side{transform:none}
+ .menu-open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;border:0}
+ .hamb{display:grid}
+ .sh-top{flex-wrap:wrap;padding:8px 12px}
+ .sh-top .tt{flex:1 1 0}
+ .sh-top h1{font-size:18px}
+ .sh-top .tools{order:3;width:100%;justify-content:space-between}
+ .sh-top .upd,.sh-top .av{display:none}
+ .cols2{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.side{transition:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div id="app"><header><span class="brand">Prumo</span></header><main><div class="wrap"><p>Carregando o diagnóstico…</p></div></main></div>
 <dialog id="dlg"></dialog>
-<script src="config.js?v=1797807172"></script>
+<script src="config.js?v=1797808300"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="app.js?v=1797807172"></script>
+<script src="app.js?v=1797808300"></script>
 </body>
 </html>
