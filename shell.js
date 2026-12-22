@@ -169,7 +169,7 @@ function topbar() {
     loja: ['Mapa da loja', CAT.map ? `${fmtM(CAT.map.width_m * CAT.map.depth_m)} m² · ${holders().length} pontos de venda` : 'Desenhe a planta'], financas: ['Finanças', cap(perLabel(SH.period))],
     aprender: ['Aprender', 'Lições escolhidas pelo seu teste e pelo diagnóstico'], conta: ['Minha conta', ACC.user.email]}[SH.page];
   const tools = SH.page === 'financas' ? `<label class="per"><span class="vh">Mês</span><select id="period" aria-label="Mês">${periodOptions()}</select></label><span id="savestate">${saveState()}</span>`
-    : SH.page === 'produtos' ? UI.btn('Novo produto', 'data-newprod=""', 'pri', 'plus') : '';
+    : SH.page === 'produtos' ? `${UI.btn('Importar planilha', 'data-import', 'gh', 'restock')}${UI.btn('Novo produto', 'data-newprod=""', 'pri', 'plus')}` : '';
   return `<header class="sh-top"><div class="tt"><h1>${esc(T[0])}</h1><span>${esc(T[1])}</span></div>
  <div class="tools">${tools}<span id="livedot" class="${CAT.live ? 'live on' : 'live'}" title="Atualiza sozinho quando outro aparelho muda algo"><i></i>Ao vivo</span><button class="av" data-page="conta" aria-label="Minha conta">${initial()}</button></div></header>`;
 }
@@ -194,7 +194,7 @@ function onboarding() {
   const step = (done, n, t, d, act) => `<li class="${done ? 'done' : ''}"><i>${done ? '✓' : n}</i><div><b>${t}</b><span>${d}</span></div>${done ? '' : act}</li>`;
   return UI.card({cls: 'onb', body: `<div class="onbh"><div><p class="eyebrow">Primeiros passos</p><h2>Monte o retrato do seu mercado</h2><p class="lead">Com os produtos cadastrados, o sistema calcula margem, curva ABC, sugere preços e mostra no mapa onde falta mercadoria.</p></div>
   <div class="onbx">${UI.btn('Carregar exemplo completo', 'data-sample', 'gh', 'sparkle')}<small class="mut">Um mercado de 468 m² com 89 produtos, para você explorar. Dá para apagar depois em Minha conta.</small></div></div>
-  <ol class="steps">${step(CAT.list.length, 1, 'Cadastre seus produtos', 'Custo, preço, estoque e quanto vende por mês.', UI.btn('Cadastrar', 'data-newprod=""', 'pri', 'plus'))}
+  <ol class="steps">${step(CAT.list.length, 1, 'Cadastre seus produtos', 'Custo, preço, estoque e quanto vende por mês.', `<div class="row2">${UI.btn('Importar planilha', 'data-import', 'pri')}${UI.btn('Um por um', 'data-newprod=""', 'gh', 'plus')}</div>`)}
   ${step(!!CAT.map, 2, 'Desenhe a loja', 'Gôndolas, caixas, entrada e saída, em metros.', UI.btn('Desenhar', 'data-page="loja"', 'gh'))}
   ${step(false, 3, 'Ajuste os preços', 'O sistema sugere preço por curva ABC e mostra o ganho.', UI.btn('Ver preços', 'data-page="produtos/precos"', 'gh'))}</ol>`});
 }
@@ -261,7 +261,7 @@ function tabEstoque() {
     {label: 'Margem média', value: pct(t.margin), sub: 'ponderada pela venda'}, {label: 'Para repor', value: t.falta + t.baixo, tone: t.falta + t.baixo ? 'bad' : '', sub: `${t.falta} em falta`}])}
   ${UI.card({body: `<div class="ptools"><label class="srch">${icon('search')}<span class="vh">Buscar</span><input id="psearch" type="search" placeholder="Buscar por nome ou código" value="${esc(SH.f.q)}" autocomplete="off"></label>
    <select id="pcat" aria-label="Categoria"><option value="">Todas as categorias</option>${allCategories().map(c => `<option ${SH.f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-   <select id="psort" aria-label="Ordenar"><option value="rev" ${SH.f.sort === 'rev' ? 'selected' : ''}>Mais vendidos</option><option value="status" ${SH.f.sort === 'status' ? 'selected' : ''}>Situação do estoque</option><option value="cover" ${SH.f.sort === 'cover' ? 'selected' : ''}>Acaba primeiro</option><option value="margin" ${SH.f.sort === 'margin' ? 'selected' : ''}>Menor margem</option><option value="name" ${SH.f.sort === 'name' ? 'selected' : ''}>Nome (A–Z)</option></select></div>
+   ${UI.btn('Exportar', 'data-export', 'gh')}<select id="psort" aria-label="Ordenar"><option value="rev" ${SH.f.sort === 'rev' ? 'selected' : ''}>Mais vendidos</option><option value="status" ${SH.f.sort === 'status' ? 'selected' : ''}>Situação do estoque</option><option value="cover" ${SH.f.sort === 'cover' ? 'selected' : ''}>Acaba primeiro</option><option value="margin" ${SH.f.sort === 'margin' ? 'selected' : ''}>Menor margem</option><option value="name" ${SH.f.sort === 'name' ? 'selected' : ''}>Nome (A–Z)</option></select></div>
    ${UI.seg('pst', ST_FILTERS.map(f => ({...f, n: f.id === 'todos' ? undefined : cnt(f.id)})), SH.f.st, 'Filtrar por situação')}
    <div id="ptable">${prodTable()}</div>`})}`;
 }
@@ -380,6 +380,8 @@ app.addEventListener('click', async e => {
   if (d.seg === 'heat') { MAPUI.mode = d.v; return renderShell(false); }
   if (d.seg === 'sim') { SH.simMode = d.v; return renderShell(false); }
   if (d.golist) { SH.f = {...SH.f, q: '', cat: '', st: d.golist, sort: d.golist === 'repor' || d.golist === 'falta' ? 'cover' : 'rev'}; return shellGo('produtos/estoque'); }
+  if (b.hasAttribute('data-import')) return openImport();
+  if (b.hasAttribute('data-export')) return exportProducts();
   if (d.prod) return openProduct(d.prod);
   if (d.newprod !== undefined) return openProduct(null, d.newprod);
   if (d.period) { selectPeriod(d.period); SH.tab.financas = 'diagnostico'; return renderShell(true); }

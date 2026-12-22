@@ -570,6 +570,23 @@ dialog.small{width:min(440px,calc(100vw - 32px))}
 }
 @media(max-width:600px){.exp summary{flex-wrap:wrap;gap:4px 12px}.exp .et{flex:1}.exp .em{order:3;flex-basis:100%;text-align:left}.stat .sv{font-size:20px}}
 @media(max-width:520px){.sh-top .tools .btn .bt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.sh-top .tools .btn .ic{margin:0}.hr{grid-template-columns:minmax(70px,38%) minmax(0,1fr) auto}}
+/* import */
+.drop{border:2px dashed var(--line);border-radius:16px;padding:28px 16px;display:grid;justify-items:center;gap:8px;text-align:center;margin-top:12px;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--pri);background:var(--soft)}.drop b{font:600 17px "Inter Tight",sans-serif}
+.psheet .err{color:var(--bad);font-size:14px;font-weight:500;margin-top:10px}
+.ihelp{margin-top:16px;background:var(--soft);border-radius:12px;padding:14px 16px}
+.ih3{font-size:15px;margin:18px 0 8px}
+.imap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.imap label{display:grid;gap:4px;font-size:13px;color:var(--mut)}.imap em{font-style:normal;color:var(--bad);font-size:11px;font-weight:600}
+.imap select{font:14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:42px;padding:0 8px;width:100%}
+.imap select.miss{border-color:var(--bad)}
+.iprev{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ipr .num{white-space:nowrap}.ipr{display:grid;grid-template-columns:minmax(0,1fr) 88px 88px 54px 64px;gap:8px;padding:8px 10px;font-size:13px;border-top:1px solid var(--line);align-items:center}
+.ipr.ih{border-top:0;background:var(--soft);color:var(--mut);font-size:12px}.ipr b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ipr small{color:var(--mut)}
+.isum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.isum .stat{background:var(--soft);border:0;padding:10px 12px}.isum .sv{font-size:20px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:4px 0 8px}.chk input{width:20px;height:20px;accent-color:var(--pri);flex:none;margin-top:1px}
+.ibad{margin:0;padding-left:18px;font-size:13px;color:var(--mut);display:grid;gap:4px}
+@media(max-width:520px){.imap{grid-template-columns:1fr}.ipr{grid-template-columns:minmax(0,1fr) 64px 64px}.ipr>:nth-child(4),.ipr>:nth-child(5){display:none}}
 @media(prefers-reduced-motion:reduce){.side{transition:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -577,12 +594,13 @@ dialog.small{width:min(440px,calc(100vw - 32px))}
 <body>
 <div id="app"><header><span class="brand">Prumo</span></header><main><div class="wrap"><p>Carregando o diagnóstico…</p></div></main></div>
 <dialog id="dlg"></dialog>
-<script src="config.js?v=1797900156"></script>
+<script src="config.js?v=1797901057"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="app.js?v=1797900156"></script>
-<script src="ui.js?v=1797900156"></script>
-<script src="catalog.js?v=1797900156"></script>
-<script src="storemap.js?v=1797900156"></script>
-<script src="shell.js?v=1797900156"></script>
+<script src="app.js?v=1797901057"></script>
+<script src="ui.js?v=1797901057"></script>
+<script src="catalog.js?v=1797901057"></script>
+<script src="import.js?v=1797901057"></script>
+<script src="storemap.js?v=1797901057"></script>
+<script src="shell.js?v=1797901057"></script>
 </body>
 </html>
