@@ -1,6 +1,5 @@
 // Prumo — app. All business rules come from the active rule set (Supabase `rule_sets`,
 // fallback: rules.json). Formulas live in CALC below; everything else is data.
-{
 const CFG = window.PRUMO_CONFIG || {};
 const app = document.getElementById('app'), dlg = document.getElementById('dlg');
 const brl = v => new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0}).format(v);
@@ -38,6 +37,7 @@ const fieldOf = k => R.fields.find(f => f.key === k);
 const nIn = f => f.inputs ? f.inputs.length : 0;
 function has(k) {
   const f = fieldOf(k), d = S.d[k];
+  if (k === 'abc' && typeof CAT !== 'undefined' && CAT.list.some(p => p.sales_month > 0)) return true;   // the product catalog has it
   if (!f || !d || !d.on) return false;
   for (let i = 0; i < nIn(f); i++) { const x = d.v[i]; if (x === null || x === undefined || x === '' || !(x >= 0)) return false; }
   return true;
@@ -348,177 +348,6 @@ function go(i, focusFirst) {
 }
 const refreshSaveBar = () => { const e = document.getElementById('savebar'); if (e) e.innerHTML = saveBar(); const t = document.getElementById('savestate'); if (t) t.innerHTML = saveState(); };
 
-// ---------- logged-in app (sidebar + header + pages) ----------
-const SH = {page: 'painel', period: null, rows: {}, prefill: null, menu: false, saveT: null};
-const PAGES = [
-  {id: 'painel', t: 'Painel', i: '<path d="M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z"/>'},
-  {id: 'diagnostico', t: 'Diagnóstico', i: '<path d="M3 12h4l3-7 4 14 3-7h4"/>'},
-  {id: 'plano', t: 'Plano de ação', i: '<path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/>'},
-  {id: 'licoes', t: 'Lições', i: '<path d="M4 19V6a2 2 0 0 1 2-2h13v14H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/>'},
-  {id: 'dados', t: 'Dados do mês', i: '<path d="M4 4h16v16H4zM4 9h16M9 9v11"/>'},
-  {id: 'historico', t: 'Histórico', i: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'}
-];
-const ICON = {
-  conta: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-  sair: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
-};
-const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const inShell = () => !!(sb && ACC.user && ACC.market);
-const clone = o => JSON.parse(JSON.stringify(o));
-const perLabel = p => { const [y, m] = p.split('-').map(Number); return `${MONTHS[m - 1]} de ${y}`; };
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const initial = () => esc(((ACC.market?.name || ACC.user?.email || '?').trim()[0] || '?').toUpperCase());
-
-async function loadRows() {
-  const {data, error} = await sb.from('diagnoses').select('period,answers,data,summary,updated_at').eq('market_id', ACC.market.id).order('period', {ascending: false});
-  if (error) throw error;
-  SH.rows = {}; (data || []).forEach(r => { SH.rows[r.period] = r; });
-  const latest = data && data[0];
-  if (latest && Array.isArray(latest.answers)) S.a = R.questions.map((_, i) => latest.answers[i] ?? null);
-}
-function setData(src) { const d = {}; for (const f of R.fields) d[f.key] = src && src[f.key] ? clone(src[f.key]) : {on: false, v: []}; S.d = d; S.preset = ''; }
-function selectPeriod(p) {
-  SH.period = p; const row = SH.rows[p];
-  if (row) { setData(row.data); SH.prefill = null; ACC.savedAt = row.updated_at; }
-  else {
-    const prev = Object.keys(SH.rows).sort().reverse().find(k => k < p) || Object.keys(SH.rows).sort().reverse()[0];
-    if (prev) { setData(SH.rows[prev].data); SH.prefill = prev; } else { setData(null); SH.prefill = null; }
-    ACC.savedAt = null;
-  }
-  ACC.dirty = false; ACC.err = '';
-}
-async function openShell(page) {
-  try { await loadRows(); } catch (e) { toast(ptErr(e)); }
-  selectPeriod(periodISO());
-  SH.page = page || (location.hash.slice(1) && PAGES.concat([{id: 'conta'}]).some(p => p.id === location.hash.slice(1)) ? location.hash.slice(1) : 'painel');
-  renderShell(true);
-}
-function shellGo(page) { SH.page = page; SH.menu = false; renderShell(true); }
-function scheduleSave() {
-  ACC.dirty = true; clearTimeout(SH.saveT);
-  SH.saveT = setTimeout(() => saveDiagnosis(), 900);
-  refreshSaveBar();
-}
-
-function saveState() {
-  if (ACC.saving) return '<span class="ss">Salvando…</span>';
-  if (ACC.err) return `<span class="ss err">Não salvou · <button class="link" data-save>Tentar de novo</button></span>`;
-  if (SH.prefill && !SH.rows[SH.period]) return '<span class="ss mut">Ainda não salvo</span>';
-  if (ACC.dirty) return '<span class="ss mut">Alterações pendentes</span>';
-  return '<span class="ss ok">✓ Salvo</span>';
-}
-function periodOptions() {
-  const now = new Date(), opts = [];
-  for (let k = 0; k < 12; k++) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); opts.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`); }
-  Object.keys(SH.rows).forEach(p => { if (!opts.includes(p)) opts.push(p); });
-  return opts.sort().reverse().map(p => `<option value="${p}" ${p === SH.period ? 'selected' : ''}>${cap(perLabel(p))}${SH.rows[p] ? '' : ' · vazio'}</option>`).join('');
-}
-function sidebar() {
-  const {A} = analyze(), week = A.filter(a => a.h === 0).length, ord = recs(), left = ord.filter(l => !S.ls[l.id]).length;
-  const badge = {plano: week, licoes: left};
-  const place = [ACC.market.city, ACC.market.state].filter(Boolean).join(' / ') || 'Seu mercado';
-  return `<aside class="side" aria-label="Menu principal">
- <div class="sb-brand">${logo}<span>Prumo</span></div>
- <div class="sb-market"><i>${initial()}</i><div><b>${esc(ACC.market.name)}</b><span>${esc(place)}</span></div></div>
- <nav class="sb-nav">${PAGES.map(p => `<button data-page="${p.id}" class="${SH.page === p.id ? 'on' : ''}" ${SH.page === p.id ? 'aria-current="page"' : ''}>${svg(p.i)}<span>${p.t}</span>${badge[p.id] ? `<em>${badge[p.id]}</em>` : ''}</button>`).join('')}</nav>
- <div class="sb-foot"><button data-page="conta" class="${SH.page === 'conta' ? 'on' : ''}">${svg(ICON.conta)}<span>Minha conta</span></button><button data-signout>${svg(ICON.sair)}<span>Sair</span></button></div>
-</aside>`;
-}
-function topbar() {
-  const T = {painel: ['Painel', `${ACC.market.name} · ${perLabel(SH.period)}`], diagnostico: ['Diagnóstico', cap(perLabel(SH.period))], plano: ['Plano de ação', cap(perLabel(SH.period))],
-    licoes: ['Lições', 'Escolhidas pelo seu teste e pelo diagnóstico'], dados: ['Dados do mês', cap(perLabel(SH.period))], historico: ['Histórico', 'Seus diagnósticos mês a mês'], conta: ['Minha conta', ACC.user.email]}[SH.page];
-  const showPer = !['licoes', 'historico', 'conta'].includes(SH.page);
-  return `<header class="sh-top"><button class="hamb" data-menu aria-label="Abrir menu" aria-expanded="${SH.menu}">${svg(ICON.menu)}</button>
- <div class="tt"><h1>${esc(T[0])}</h1><span>${esc(T[1])}</span></div>
- <div class="tools">${showPer ? `<label class="per"><span class="vh">Mês</span><select id="period" aria-label="Mês do diagnóstico">${periodOptions()}</select></label><span id="savestate">${saveState()}</span>` : ''}
- ${SH.page !== 'dados' && showPer && !(SH.prefill && !SH.rows[SH.period]) ? '<button class="btn pri sm upd" data-page="dados">Atualizar dados</button>' : ''}<button class="av" data-page="conta" aria-label="Minha conta">${initial()}</button></div></header>`;
-}
-function prefillNote() {
-  if (!SH.prefill || SH.rows[SH.period]) return '';
-  return `<div class="pnote"><div><b>${cap(perLabel(SH.period))} ainda não tem dados salvos.</b><span>Mostrando os números de ${perLabel(SH.prefill)} como ponto de partida.</span></div>${SH.page !== 'dados' ? '<button class="btn gh sm" data-page="dados">Atualizar agora</button>' : ''}</div>`;
-}
-function card(title, link, body, cls = '') { return `<section class="card ${cls}"><div class="ch"><h3>${title}</h3>${link || ''}</div>${body}</section>`; }
-
-function pPainel() {
-  const {K, FI, A} = analyze(), a = confidence(), ms = missing();
-  const att = FI.filter(f => f.sev !== 'ok').slice(0, 3), week = A.filter(x => x.h === 0).slice(0, 3);
-  const ord = recs(), nx = ord.find(l => !S.ls[l.id]);
-  const conf = `<section class="card conf"><div class="cv"><span class="kl">Confiança do diagnóstico</span><span class="cvr"><b class="big">${a}%</b><span class="chip c-${a >= 70 ? 'ok' : a >= 40 ? 'warn' : 'bad'}">${esc(confLabel(a))}</span></span></div><div class="cb"><div class="ab"><b style="width:${a}%"></b></div>${ms.length ? `<button class="link" data-page="dados">Adicionar ${esc(ms[0].title.toLowerCase())} (+${ms[0].weight}%)</button>` : '<span class="mut sm">Todos os dados informados.</span>'}</div></section>`;
-  return `${prefillNote()}${conf}<div class="kgrid k4">${K.filter(k => k.I.core).map(kpiHTML).join('')}</div>
- <div class="cols2">${card('Pontos de atenção', '<button class="link" data-page="diagnostico">Ver diagnóstico</button>', att.length ? `<ul class="mini">${att.map(f => `<li><span class="dot d-${f.sev}"></span><div><b>${f.title}</b><small>${f.text}</small></div></li>`).join('')}</ul>` : '<p class="mut">Nenhum ponto crítico neste mês.</p>')}
- ${card('Para esta semana', '<button class="link" data-page="plano">Ver plano completo</button>', week.length ? `<ul class="mini">${week.map(x => `<li><span class="dot d-warn"></span><div><b>${x.pre ? x.t : esc(x.t)}</b><small>${x.pre ? x.d : esc(x.d)}</small></div></li>`).join('')}</ul>` : '<p class="mut">Nada urgente para esta semana.</p>')}</div>
- ${nx ? card('Próxima lição', '<button class="link" data-page="licoes">Todas as lições</button>', `<div class="nl"><div><span class="mut sm">Nível ${nx.level} · ${nx.minutes} min · ${esc(nx.why)}</span><b>${esc(nx.title)}</b></div><button class="btn pri sm" data-les="${esc(nx.id)}">Ler agora</button></div>`) : card('Lições', '', '<p class="mut">✓ Você concluiu todas as lições recomendadas.</p>')}`;
-}
-function pDiag() {
-  const {K, FI, ind} = analyze(), B = R.benchmark, m = B && ind[B.indicator] ? ind[B.indicator].value : null;
-  const P = x => (x - B.axisMin) / (B.axisMax - B.axisMin) * 100;
-  const bench = m !== null ? card('Você frente à sua região', '', `<p class="mut sm">Visão futura, exemplo ilustrativo: com muitos mercados usando, a comparação vem de dados anônimos reais. A faixa abaixo não é dado de mercado.</p><div class="bench" style="margin:0;padding:0;background:none"><div class="scale" role="img" aria-label="Sua margem de ${pct(m)} frente à faixa ilustrativa"><div class="band" style="left:${P(B.bandMin)}%;width:${P(B.bandMax) - P(B.bandMin)}%"></div><div class="mk" style="left:${Math.max(0, Math.min(100, P(m)))}%"></div></div><div class="ax"><span>${pct(B.axisMin, 0)}</span><span>faixa ilustrativa ${pct(B.bandMin, 0)} a ${pct(B.bandMax, 0)} · você ${pct(m)}</span><span>${pct(B.axisMax, 0)}</span></div></div>`) : '';
-  return `${prefillNote()}${aStrip()}
- <p class="sec">Os quatro números que um consultor pede primeiro</p><div class="kgrid">${K.filter(k => k.I.core).map(kpiHTML).join('')}</div>
- <p class="sec">Saúde do negócio</p><div class="kgrid">${K.filter(k => !k.I.core).map(kpiHTML).join('')}</div>
- <p class="sec">O que está acontecendo</p><div class="finds" style="margin-top:0">${FI.map(f => `<div class="find"><span class="dot d-${f.sev}"></span><div><h3>${f.title}</h3><p>${f.text}</p></div></div>`).join('')}</div>
- <div style="margin-top:14px">${bench}</div>`;
-}
-function pPlano() {
-  const {A} = analyze();
-  return `${prefillNote()}<p class="lead" style="margin-top:0">Cada ação nasce de um ponto do diagnóstico. Comece pela coluna da esquerda: é o que resolve mais rápido.</p>
- <div class="pcols">${R.horizons.map((h, i) => { const it = A.filter(a => a.h === i); return `<div class="pcol"><h3>${esc(h)}<span>${it.length}</span></h3>${it.length ? it.map(a => `<div class="act"><span><b>${a.pre ? a.t : esc(a.t)}</b><small>${a.pre ? a.d : esc(a.d)}</small>${a.tag ? `<span class="why chip c-${a.tone}">${esc(a.tag)}</span>` : ''}</span></div>`).join('') : '<p class="empty">Nada para este prazo.</p>'}</div>`; }).join('')}</div>`;
-}
-function pLicoes() {
-  const ord = recs(), dn = ord.filter(l => S.ls[l.id]).length, sm = R.abcSample, top = Math.max(...sm.categories.map(c => c[1]));
-  return `<div class="pprog" style="margin-top:0"><div class="ab"><b style="width:${ord.length ? dn / ord.length * 100 : 0}%"></b></div><span class="num">${dn} de ${ord.length} concluídas</span></div>
- <div class="lgrid">${ord.map(l => { const d = !!S.ls[l.id]; return `<button class="les ${d ? 'done' : ''}" id="les-${esc(l.id)}" data-les="${esc(l.id)}"><span class="meta"><span>Nível ${l.level}</span><span>${l.minutes} min</span><span class="rec">${esc(l.why)}</span></span><b>${esc(l.title)}</b><span class="go">${d ? '<span class="okd">✓ Concluída</span> · Ler de novo' : 'Ler lição'}</span></button>`; }).join('')}</div>
- ${card('Curva ABC na prática', '<span class="mut sm">exemplo ilustrativo</span>', `<div class="abc" style="margin-top:4px"><div class="rows">${sm.categories.map(([n, p, c]) => `<div class="row"><span>${esc(n)}</span><span class="tr"><b class="k-${esc(c)}" style="width:${p / top * 100}%"></b></span><em>${p}%</em></div>`).join('')}</div><div class="tiles">${Object.entries(sm.curves).map(([k, [n, d]]) => `<div class="tile"><span class="L k-${esc(k)}">${esc(k)}</span><b>Curva ${esc(k)} · ${num(n)} itens</b><small>${esc(d)}</small></div>`).join('')}</div></div>`, 'mt')}`;
-}
-function pDados() {
-  return `${prefillNote()}<p class="lead" style="margin-top:0">Mude o que precisar: o diagnóstico, o plano e as lições se atualizam na hora, e tudo é salvo sozinho em ${perLabel(SH.period)}.</p>
- <div class="dcols">${R.groups.map((g, i) => `<section class="card"><div class="ch"><h3>${esc(g.title)}</h3></div><p class="mut sm" style="margin:-4px 0 12px">${esc(g.text)}</p><div class="fields">${R.fields.filter(f => f.group === i).map(fieldHTML).join('')}</div></section>`).join('')}</div>`;
-}
-function pHistorico() {
-  const ps = Object.keys(SH.rows).sort().reverse();
-  if (!ps.length) return card('Nenhum mês salvo ainda', '', '<p class="mut">Assim que você salvar os dados de um mês, ele aparece aqui.</p>');
-  const iv = (r, id) => r.summary?.indicators?.[id];
-  const cell = (r, id, f) => { const x = iv(r, id); return x && x.value !== null && x.value !== undefined ? `<span class="hv"><i class="dot d-${x.sev || 'ok'}"></i>${f(x.value)}</span>` : '<span class="mut">—</span>'; };
-  const sales = ps.map(p => iv(SH.rows[p], 'venda')?.value || 0), top = Math.max(1, ...sales);
-  return `${card('Venda por mês', '', `<div class="hbars">${ps.slice().reverse().map(p => { const v = iv(SH.rows[p], 'venda')?.value; return `<div class="hb"><span class="hbv">${v ? brl(v) : '—'}</span><span class="hbt"><b style="height:${v ? v / top * 100 : 0}%"></b></span><span class="hbl">${MONTHS[+p.slice(5, 7) - 1].slice(0, 3)}/${p.slice(2, 4)}</span></div>`; }).join('')}</div>`)}
- ${card('Todos os meses', '', `<div class="scroll"><table class="htab stack"><thead><tr><th>Mês</th><th>Venda</th><th>Margem</th><th>Ticket</th><th>Resultado</th><th>Confiança</th></tr></thead><tbody>${ps.map(p => { const r = SH.rows[p]; return `<tr class="${p === SH.period ? 'cur' : ''}"><td><button class="link strong" data-period="${p}" aria-label="Abrir o diagnóstico de ${perLabel(p)}">${cap(perLabel(p))}</button></td><td>${cell(r, 'venda', brl)}</td><td>${cell(r, 'margem', v => pct(v))}</td><td>${cell(r, 'ticket', brl)}</td><td>${cell(r, 'resultado', v => pct(v) + ' da venda')}</td><td>${r.summary?.confidence ?? '—'}%</td></tr>`; }).join('')}</tbody></table></div>`, 'mt')}`;
-}
-function pConta() {
-  const lv = levelIdx(), place = ACC.market;
-  return `<div class="dcols">
- ${card('Seu mercado', '', `<form class="auth" id="f-market" novalidate><div class="fm" style="margin-top:0"><label for="m-name">Nome do mercado<input id="m-name" value="${esc(place.name)}" maxlength="120" required></label><div class="two"><label for="m-city">Cidade<input id="m-city" value="${esc(place.city || '')}" maxlength="120" autocomplete="address-level2"></label><label for="m-uf">Estado<select id="m-uf"><option value="">—</option>${UF.map(u => `<option ${place.state === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div></div><p class="err" id="m-err" role="alert"></p><button class="btn pri sm" type="submit">Salvar</button></form>`)}
- ${card('Acesso', '', `<dl class="acc"><dt>E-mail</dt><dd>${esc(ACC.user.email)}</dd></dl><form class="auth" id="f-pass" novalidate><div class="fm"><label for="p-new">Nova senha<span class="pw"><input id="p-new" type="password" minlength="8" autocomplete="new-password"><button type="button" class="link" data-pw="p-new">Mostrar</button></span></label></div><p class="err" id="p-err" role="alert"></p><button class="btn gh sm" type="submit">Trocar senha</button></form>`)}
- ${card('Seu perfil de empresário', '', `<p class="pfl"><b>${esc(R.levels[lv].name)}</b><span class="mut sm"> · ${score()} de ${R.questions.length * 2} pontos</span></p><p class="mut sm" style="margin:4px 0 12px">Mudou a forma de trabalhar? Atualize as respostas: as lições recomendadas mudam junto.</p><div class="fm qa">${R.questions.map((q, i) => `<label for="qa-${i}">${esc(q.text)}<select id="qa-${i}" data-qa="${i}"><option value="" ${S.a[i] === null ? 'selected' : ''}>—</option>${q.options.map((o, j) => `<option value="${j}" ${S.a[i] === j ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`).join('')}</div>`)}
- ${card('Sair', '', '<p class="mut sm" style="margin-bottom:12px">Seus dados continuam salvos. Entre de novo quando quiser, de qualquer aparelho.</p><button class="btn gh sm" data-signout>Sair da conta</button>')}
- </div>`;
-}
-const PG = {painel: pPainel, diagnostico: pDiag, plano: pPlano, licoes: pLicoes, dados: pDados, historico: pHistorico, conta: pConta};
-function renderShell(top) {
-  if (!PG[SH.page]) SH.page = 'painel';
-  const sc = document.getElementById('main')?.scrollTop || 0;
-  app.className = 'shell' + (SH.menu ? ' menu-open' : '');
-  app.innerHTML = `${sidebar()}<div class="sh-main">${topbar()}<main id="main" class="sh-body"><div class="sh-in">${PG[SH.page]()}</div></main></div>${SH.menu ? '<div class="scrim" data-menu></div>' : ''}`;
-  const m = document.getElementById('main'); if (m) m.scrollTop = top ? 0 : sc;
-  if (location.hash.slice(1) !== SH.page) history.replaceState(null, '', location.pathname + '#' + SH.page);
-  if (top) { const h = app.querySelector('.sh-top h1'); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } }
-  save();
-}
-async function saveMarketForm() {
-  const name = (document.getElementById('m-name')?.value || '').trim(), err = document.getElementById('m-err');
-  if (!name) { err.textContent = 'Informe o nome do mercado.'; return; }
-  const {data, error} = await sb.from('markets').update({name, city: document.getElementById('m-city').value.trim() || null, state: document.getElementById('m-uf').value || null}).eq('id', ACC.market.id).select('id,name,city,state').single();
-  if (error) { err.textContent = ptErr(error); return; }
-  ACC.market = data; renderShell(); toast('Dados do mercado salvos.');
-}
-async function changePassword() {
-  const p = document.getElementById('p-new')?.value || '', err = document.getElementById('p-err');
-  if (p.length < 8) { err.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
-  const {error} = await sb.auth.updateUser({password: p});
-  if (error) { err.textContent = ptErr(error); return; }
-  document.getElementById('p-new').value = ''; err.textContent = ''; toast('Senha alterada.');
-}
-
 // ---------- toast ----------
 let toastT;
 function toast(msg) {
@@ -575,7 +404,7 @@ async function afterSignIn(intent) {
   await loadLessons();
   if (!ACC.market) { openAuth('market', intent); return; }
   if (intent === 'gate') { await enterDiagnosis(); toast('Pronto. Seu diagnóstico está salvo na sua conta.'); return; }
-  await openShell('painel'); toast(`Bem-vindo de volta, ${ACC.market.name}.`);
+  await openShell('inicio'); toast(`Bem-vindo de volta, ${ACC.market.name}.`);
 }
 async function enterDiagnosis() { SH.period = periodISO(); ACC.dirty = true; await saveDiagnosis(); await openShell('diagnostico'); }
 
@@ -672,7 +501,7 @@ async function submitAuth() {
 async function signOut() {
   await sb.auth.signOut();
   ACC.user = null; ACC.market = null; ACC.savedAt = null; ACC.dirty = true;
-  clearTimeout(SH.saveT); SH.rows = {}; SH.period = null; SH.prefill = null; SH.menu = false;
+  clearTimeout(SH.saveT); SH.rows = {}; SH.period = null; SH.prefill = null; stopLive(); CAT.list = []; CAT.map = null; CAT.loaded = false; MAPUI.edit = false; MAPUI.open = MAPUI.sel = null;
   S.ls = {}; S.a = R.questions.map(() => null); setData(null); S.seen = 0;   // nothing of the account stays on this device
   if (dlg.open) dlg.close(); gateMode = 'login'; go(0); toast('Você saiu da conta.');
 }
@@ -694,13 +523,7 @@ function completeLesson(id) {
 // ---------- events ----------
 app.addEventListener('click', e => {
   const b = e.target.closest('button,.scrim'); if (!b || b.disabled) return;
-  if (inShell()) {
-    if (b.hasAttribute('data-menu')) { SH.menu = !SH.menu; renderShell(false); if (SH.menu) app.querySelector('.sb-nav button')?.focus(); return; }
-    if (b.dataset.page) return shellGo(b.dataset.page);
-    if (b.dataset.period) { selectPeriod(b.dataset.period); return shellGo('diagnostico'); }
-    if (b.dataset.go !== undefined) return shellGo('dados');
-    if (b.hasAttribute('data-signout')) return signOut();
-  }
+  if (inShell()) return;   // the logged-in app has its own handler (shell.js)
   if (b.dataset.auth && ST[S.s].id === 'conta' && ['signup', 'login', 'forgot'].includes(b.dataset.auth)) { gateMode = b.dataset.auth; render(); const f = app.querySelector('#authform input'); if (f) f.focus(); return; }
   if (b.dataset.auth) return openAuth(b.dataset.auth, b.dataset.intent || '');
   if (b.dataset.pw) { const i = app.querySelector('#' + b.dataset.pw); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Ocultar' : 'Mostrar'; return; }
@@ -735,29 +558,19 @@ dlg.addEventListener('click', e => {
   if (e.target === dlg || (b && b.hasAttribute('data-close'))) { dlg.close(); const c = b && b.dataset.done && document.getElementById('les-' + b.dataset.done); if (c) c.focus(); return; }
   if (b && b.dataset.les) openLesson(b.dataset.les);
 });
-dlg.addEventListener('submit', e => { e.preventDefault(); authRoot = dlg; submitAuth(); });
-app.addEventListener('change', async e => {
-  if (!inShell()) return;
-  const t = e.target;
-  if (t.id === 'period') {
-    if (SH.saveT && ACC.dirty) { clearTimeout(SH.saveT); await saveDiagnosis(); }
-    selectPeriod(t.value); renderShell(false); return;
-  }
-  if (t.dataset.qa !== undefined) { S.a[+t.dataset.qa] = t.value === '' ? null : +t.value; scheduleSave(); renderShell(false); document.getElementById(t.id)?.focus(); }
-});
+dlg.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.own) return; authRoot = dlg; submitAuth(); });
 app.addEventListener('submit', e => { e.preventDefault();
-  if (e.target.id === 'f-market') return saveMarketForm();
-  if (e.target.id === 'f-pass') return changePassword();
+  if (e.target.dataset.own) return;   // forms of the logged-in app (shell.js)
   authRoot = app; authMode = gateMode; authIntent = 'gate'; submitAuth(); });
 document.addEventListener('keydown', e => {
-  if (inShell()) { if (e.key === 'Escape' && SH.menu) { SH.menu = false; renderShell(false); } return; }
+  if (inShell()) return;
   if (dlg.open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
   const st = ST[S.s];
   if (st && st.q !== undefined && /^[1-9]$/.test(e.key)) { const b = document.getElementById(`q${st.q}o${+e.key - 1}`); if (b) b.click(); }
 });
 addEventListener('hashchange', () => {
   if (!S || !ST.length) return;
-  if (inShell()) { const p = location.hash.slice(1); if (PG[p] && p !== SH.page) shellGo(p); return; }
+  if (inShell()) return routeHash();
   const h = location.hash.slice(1), cur = ST[S.s].g || 'inicio';
   if (h === cur) return; if (h === 'inicio' || !h) return go(0);
   const i = firstOf(h); if (i >= 0) go(i, true);
@@ -796,7 +609,4 @@ async function boot(hot) {
   if (S.s === gateIdx() && !gated()) S.s = diagIdx(); else S.s = routeTo(S.s);
   render();
   if (S.s >= diagIdx()) autoSave();
-}
-window.claude?.hot?.snapshot?.(() => ({S}));
-window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }
