@@ -190,13 +190,43 @@ const dec = v => (+v).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const tabbed = (page, body) => `${UI.tabs(TABS[page].map(t => ({...t, n: page === 'produtos' && t.id === 'precos' && CAT.list.length ? recommendations().length : 0})), SH.tab[page], 'data-tab')}<div class="tabbody">${body}</div>`;
 
 // ---------- Início ----------
-function onboarding() {
-  const step = (done, n, t, d, act) => `<li class="${done ? 'done' : ''}"><i>${done ? '✓' : n}</i><div><b>${t}</b><span>${d}</span></div>${done ? '' : act}</li>`;
-  return UI.card({cls: 'onb', body: `<div class="onbh"><div><p class="eyebrow">Primeiros passos</p><h2>Monte o retrato do seu mercado</h2><p class="lead">Com os produtos cadastrados, o sistema calcula margem, curva ABC, sugere preços e mostra no mapa onde falta mercadoria.</p></div>
-  <div class="onbx">${UI.btn('Carregar exemplo completo', 'data-sample', 'gh', 'sparkle')}<small class="mut">Um mercado de 468 m² com 89 produtos e 60 dias de caixa, para você explorar. Dá para apagar depois em Minha conta.</small></div></div>
-  <ol class="steps">${step(CAT.list.length, 1, 'Cadastre seus produtos', 'Custo, preço, estoque e quanto vende por mês.', `<div class="row2">${UI.btn('Importar planilha', 'data-import', 'pri')}${UI.btn('Um por um', 'data-newprod=""', 'gh', 'plus')}</div>`)}
-  ${step(CAT.map && !isStdMap(), 2, 'Ajuste a planta da loja', 'Já vem uma planta padrão: mude as medidas e arraste gôndolas e caixas.', UI.btn('Ajustar', 'data-mapadjust', 'gh'))}
-  ${step(false, 3, 'Ajuste os preços', 'O sistema sugere preço por curva ABC e mostra o ganho.', UI.btn('Ver preços', 'data-page="produtos/precos"', 'gh'))}</ol>`});
+// ---------- getting started: a checklist with progress (DEC-011) ----------
+const todoKey = () => 'prumo-todo-' + (ACC.market?.id || '');
+const todoFlags = () => { try { return JSON.parse(localStorage.getItem(todoKey()) || '{}'); } catch (e) { return {}; } };
+function setTodo(k) { const f = todoFlags(); if (f[k]) return; f[k] = true; try { localStorage.setItem(todoKey(), JSON.stringify(f)); } catch (e) {} }
+function todoItems() {
+  const F = todoFlags(), diag = Object.keys(SH.rows || {}).length > 0, std = isStdMap(), nx = recs().find(l => !S.ls[l.id]);
+  return [
+    {t: 'Criar a conta', d: 'Conta criada com sucesso. Seus números ficam guardados só para você.', done: true},
+    {t: 'Fazer o primeiro diagnóstico', d: diag ? 'Diagnóstico salvo. Volte todo mês para comparar.' : 'Informe a venda e as despesas do mês para ver a saúde do mercado.', done: diag,
+      act: diag ? '' : UI.btn('Fazer agora', 'data-page="financas/dados"', 'pri')},
+    {t: 'Conferir a planta da loja', d: !std ? 'Planta ajustada ao seu mercado.' : F.mapOk ? 'Usando a planta padrão. Ajuste quando quiser, aos poucos.' : 'Já vem uma planta pronta. Ajuste as medidas e o lugar das gôndolas, ou use como está e melhore com o tempo.', done: !std || !!F.mapOk,
+      act: `${UI.btn('Ajustar a planta', 'data-mapadjust', 'pri')}${UI.btn('Usar como está', 'data-mapok', 'gh')}`},
+    {t: 'Cadastrar os produtos', d: CAT.list.length ? `${num(CAT.list.length)} produtos cadastrados.` : 'Custo, preço, estoque e quanto vende. Dá para trazer tudo de uma planilha.', done: CAT.list.length > 0,
+      act: `${UI.btn('Importar planilha', 'data-import', 'pri')}${UI.btn('Um por um', 'data-newprod=""', 'gh', 'plus')}`},
+    {t: 'Registrar o primeiro fechamento de caixa', d: REG.list.length ? 'Fechamentos registrados. Veja qual caixa vende mais em Finanças › Caixas.' : 'No fim do dia, quanto cada caixa recebeu e quantas vendas passaram.', done: REG.list.length > 0,
+      act: UI.btn('Registrar fechamento', 'data-closing=""', 'pri')},
+    {t: 'Revisar os preços sugeridos', d: F.prices ? 'Preços revisados.' : CAT.list.length ? 'O sistema compara a margem com a meta e sugere preço por curva ABC.' : 'Fica disponível depois de cadastrar os produtos.', done: !!F.prices,
+      act: CAT.list.length ? UI.btn('Ver preços', 'data-page="produtos/precos"', 'pri') : ''},
+    {t: 'Ler a primeira lição', d: Object.keys(S.ls || {}).length ? 'Lição concluída. Tem mais em Aprender.' : 'Lições curtas, escolhidas pelo seu teste e pelo diagnóstico.', done: Object.keys(S.ls || {}).length > 0,
+      act: nx ? UI.btn('Ler agora', `data-les="${esc(nx.id)}"`, 'pri') : ''}
+  ];
+}
+function todoCard() {
+  const it = todoItems(), n = it.filter(x => x.done).length, p = Math.round(n / it.length * 100), next = it.findIndex(x => !x.done);
+  if (n === it.length) return '';
+  const cheer = p < 35 ? 'Bom começo. Cada passo deixa os números do seu mercado mais certos.' : p < 70 ? 'Você está indo bem. Mais alguns passos e o Prumo passa a enxergar o mercado inteiro.' : 'Falta pouco. Termine para ver margem, curva ABC e caixas completos.';
+  return UI.card({cls: 'todo', body: `<div class="todoh"><div><p class="eyebrow">${SH.welcome ? 'Conta criada com sucesso' : 'Primeiros passos'}</p><h2>${SH.welcome ? `Bem-vindo, ${esc(ACC.market.name)}` : 'Monte o retrato do seu mercado'}</h2><p class="lead">${cheer}</p></div>
+   <div class="todop" role="img" aria-label="${p}% concluído"><b class="num">${p}%</b><span>concluído · ${n} de ${it.length}</span>${UI.meter(p, 100)}</div></div>
+   <ul class="todol">${it.map((x, i) => `<li class="${x.done ? 'done' : ''}${i === next ? ' next' : ''}"><i aria-hidden="true">${x.done ? '✓' : ''}</i><div><b>${x.t}</b><span>${x.d}</span>${!x.done && i === next && x.act ? `<div class="row2">${x.act}</div>` : ''}</div>${x.done ? UI.chip('Concluído', 'ok') : i === next ? UI.chip('Próximo passo', 'warn') : x.act ? `<span class="tact">${x.act.replace(/btn pri/g, 'btn gh')}</span>` : ''}</li>`).join('')}</ul>
+   ${CAT.list.length ? '' : `<p class="todox mut sm">Quer ver tudo funcionando antes? <button type="button" class="link" data-sample>Carregar um mercado de exemplo</button> (89 produtos e 60 dias de caixa; dá para apagar em Minha conta).</p>`}`});
+}
+function shopCard() {
+  if (!CAT.map) return '';
+  const std = isStdMap();
+  return UI.card({title: 'Sua loja', sub: `${std ? 'Planta padrão · ' : ''}${fmtM(CAT.map.width_m * CAT.map.depth_m)} m² · ${checkouts().length} caixas`, actions: `<button class="link" data-page="loja">Abrir mapa</button>`,
+    body: `<button class="minimap" data-page="loja" aria-label="Abrir o mapa da loja">${mapSVG({mini: true, labels: true})}</button>
+     <div class="shopf"><p class="mut sm">${std ? 'Pode usar assim e ir ajustando com o tempo: medidas, gôndolas, caixas, entrada e saída.' : 'Clique para ver onde vende mais e o que precisa repor.'}</p>${UI.btn(std ? 'Ajustar a planta' : 'Editar planta', 'data-mapadjust', 'gh', 'edit')}</div>`});
 }
 function pInicio() {
   const {K} = analyze(), a = confidence();
@@ -204,14 +234,14 @@ function pInicio() {
     body: `<div class="dmini"><div class="dconf"><b class="num">${a}%</b><span>de confiança</span>${UI.meter(a, 100)}</div><ul>${K.filter(k => k.I.core).map(k => `<li><span>${esc(k.I.label)}</span><b class="num">${k.c ? esc(k.c.show) : '—'}</b>${k.c && k.b?.chip ? UI.chip(esc(k.b.chip), k.b.sev || 'ok') : UI.chip('sem dado', 'lock')}</li>`).join('')}</ul></div>`});
   const ord = recs(), nx = ord.find(l => !S.ls[l.id]);
   const lesson = nx ? UI.card({title: 'Próxima lição', actions: `<button class="link" data-page="aprender">Todas</button>`, body: `<div class="nl"><div><span class="mut sm">Nível ${nx.level} · ${nx.minutes} min · ${esc(nx.why)}</span><b>${esc(nx.title)}</b></div>${UI.btn('Ler agora', `data-les="${esc(nx.id)}"`, 'gh')}</div>`}) : '';
-  if (!CAT.list.length) return `${onboarding()}<div class="cols2">${diag}${lesson}</div>`;
+  if (!CAT.list.length) return `${todoCard()}<div class="cols2">${shopCard()}${diag}</div>${lesson}`;
   const t = totals(), sim = simulate('rec'), rc = recommendations(), gain = sim.prof1 - sim.prof0;
   const att = [
     ['falta', t.falta, 'Em falta', 'Não tem na prateleira', 'bad'], ['repor', t.baixo, 'Estoque baixo', 'Acaba em menos de uma semana', 'bad'],
     ['margem', t.loss + t.lowm, 'Margem abaixo da meta', t.loss ? `${t.loss} vendendo abaixo do custo` : 'Preço não cobre a meta da categoria', 'warn'],
     ['excesso', t.excesso, 'Estoque em excesso', `${brl(t.excessCost)} parados a mais que ${CR().stock.highCoverDays} dias`, 'warn'], ['parado', t.parado, 'Sem venda', `${brl(t.paradoCost)} em produto que não gira`, 'lock']
   ].filter(x => x[1]);
-  return `${UI.stats([
+  return `${todoCard()}${UI.stats([
     {label: 'Venda estimada/mês', value: brl(t.rev), sub: 'pelo cadastro de produtos'},
     {label: 'Lucro bruto/mês', value: brl(t.profit), sub: `margem de ${pct(t.margin)}`},
     {label: 'Estoque a preço de custo', value: brl(t.stockCost), sub: `${t.n} produtos`},
@@ -230,7 +260,7 @@ function regHome() {
   const S = regSummary(rangeOf('30')); if (!S.tot) return '';
   const top = S.cks[0];
   return UI.card({title: 'Caixas · últimos 30 dias', cls: 'mt', actions: `<button class="link" data-page="financas/caixas">Ver caixas</button>`,
-    body: `<div class="cols2 tight"><div>${UI.stats([{label: 'Venda', value: brl(S.tot), sub: S.delta === null ? '' : `${signed(S.delta * 100, x => dec(x) + '%')} vs. 30 dias antes`}, {label: 'Ticket médio', value: brl2(S.ticket), sub: `${num(S.rec)} cupons`}, {label: 'Mais vendeu', value: esc(top.name), sub: `${pct(top.share, 0)} da venda`}])}</div><div>${ckRank(S, 6)}</div></div>`});
+    body: `<div class="cols2 tight"><div>${UI.stats([{label: 'Venda', value: brl(S.tot), sub: S.delta === null ? '' : `${signed(S.delta * 100, x => dec(x) + '%')} vs. 30 dias antes`}, {label: 'Ticket médio', value: brl2(S.ticket), sub: `${num(S.rec)} vendas`}, {label: 'Mais vendeu', value: esc(top.name), sub: `${pct(top.share, 0)} da venda`}])}</div><div>${ckRank(S, 6)}</div></div>`});
 }
 
 // ---------- Produtos ----------
@@ -303,7 +333,9 @@ function tabPrecos() {
       : '<p class="mut">Todos os preços estão dentro da meta. Volte aqui quando o custo mudar.</p>'})}`;
 }
 function pProdutos() {
-  if (!CAT.list.length) return onboarding();
+  if (!CAT.list.length) return UI.card({body: UI.empty({art: 'box', title: 'Cadastre os produtos do mercado', text: 'Custo, preço, estoque e quanto vende por mês. Com isso o Prumo calcula margem, curva ABC, sugere preços e mostra no mapa onde falta mercadoria.',
+    action: `<div class="row2">${UI.btn('Importar planilha', 'data-import', 'pri')}${UI.btn('Um por um', 'data-newprod=""', 'gh', 'plus')}</div>`})});
+  if (SH.tab.produtos === 'precos') setTodo('prices');
   const T = {estoque: tabEstoque, categorias: tabCategorias, precos: tabPrecos};
   return tabbed('produtos', (T[SH.tab.produtos] || tabEstoque)());
 }
@@ -319,8 +351,8 @@ function regFill() {
   const m = SH.period; if (!m) return '';
   const to = isoDay(new Date(+m.slice(0, 4), +m.slice(5, 7), 0)), rows = regIn(m, to); if (!rows.length) return '';
   const tot = rows.reduce((s, r) => s + r.total, 0), rec = rows.reduce((s, r) => s + r.receipts, 0), days = new Set(rows.map(r => r.day)).size;
-  return UI.card({title: 'Usar os fechamentos de caixa', cls: 'mt', sub: `${days} ${days === 1 ? 'dia' : 'dias'} com fechamento em ${perLabel(m)}. É o número mais confiável de venda e de cupons.`,
-    body: `<div class="row2 wrap2">${UI.stat({label: 'Venda do mês', value: brl(tot)})}${UI.stat({label: 'Cupons', value: num(rec)})}${UI.stat({label: 'Ticket médio', value: rec ? brl2(tot / rec) : '—'})}</div>${UI.btn('Preencher venda e cupons', `data-usereg="${Math.round(tot)}|${rec}"`, 'pri')}`});
+  return UI.card({title: 'Usar os fechamentos de caixa', cls: 'mt', sub: `${days} ${days === 1 ? 'dia' : 'dias'} com fechamento em ${perLabel(m)}. É o número mais confiável de venda e de número de vendas.`,
+    body: `<div class="row2 wrap2">${UI.stat({label: 'Venda do mês', value: brl(tot)})}${UI.stat({label: 'Número de vendas', value: num(rec)})}${UI.stat({label: 'Ticket médio', value: rec ? brl2(tot / rec) : '—'})}</div>${UI.btn('Preencher venda e número de vendas', `data-usereg="${Math.round(tot)}|${rec}"`, 'pri')}`});
 }
 function pFinancas() {
   const T = {diagnostico: pDiag, caixas: pCaixas, plano: pPlano, historico: pHistorico, dados: () => pDados() + regFill() + catFill()};
@@ -389,7 +421,7 @@ app.addEventListener('click', async e => {
   if (!inShell()) return;
   const b = e.target.closest('button, [data-el]'); if (!b || b.disabled) return;
   const d = b.dataset;
-  if (d.page) return shellGo(d.page);
+  if (d.page) { SH.welcome = false; return shellGo(d.page); }
   if (d.tab) { SH.tab[SH.page] = d.tab; return renderShell(false); }
   if (d.seg === 'pst') { SH.f.st = d.v; return renderShell(false); }
   if (d.seg === 'heat') { MAPUI.mode = d.v; return renderShell(false); }
@@ -397,10 +429,11 @@ app.addEventListener('click', async e => {
   if (d.seg === 'regrange') { REGUI.range = d.v; return renderShell(false); }
   if (d.closing !== undefined) { const [ck, day] = d.closing.split('|'); return openClosing(ck || (MAPUI.open && checkouts().some(e => e.id === MAPUI.open) ? MAPUI.open : ''), day); }
   if (d.ckopen) { MAPUI.open = d.ckopen; MAPUI.mode = 'caixas'; return shellGo('loja'); }
+  if (b.hasAttribute('data-mapok')) { setTodo('mapOk'); toast('Combinado: a planta padrão fica. Dá para ajustar quando quiser.'); return renderShell(false); }
   if (b.hasAttribute('data-mapadjust')) { MAPUI.edit = true; MAPUI.sel = null; return shellGo('loja'); }
   if (b.hasAttribute('data-mapexport')) return exportMap();
   if (b.hasAttribute('data-mapimport')) return document.getElementById('map-file')?.click();
-  if (d.usereg) { const [t, c] = d.usereg.split('|').map(Number); S.d.fat = {on: true, v: [t]}; S.d.cup = {on: true, v: [c]}; scheduleSave(); renderShell(false); return toast('Venda e cupons preenchidos pelos fechamentos de caixa.'); }
+  if (d.usereg) { const [t, c] = d.usereg.split('|').map(Number); S.d.fat = {on: true, v: [t]}; S.d.cup = {on: true, v: [c]}; scheduleSave(); renderShell(false); return toast('Venda e número de vendas preenchidos pelos fechamentos de caixa.'); }
   if (b.hasAttribute('data-regsample')) { b.disabled = true; try { const n = await sampleClosings(); toast(`${n} fechamentos de exemplo criados. Dá para apagar em Minha conta.`); } catch (er) { toast(ptErr(er)); } return renderShell(false); }
   if (d.golist) { SH.f = {...SH.f, q: '', cat: '', st: d.golist, sort: d.golist === 'repor' || d.golist === 'falta' ? 'cover' : 'rev'}; return shellGo('produtos/estoque'); }
   if (b.hasAttribute('data-import')) return openImport();

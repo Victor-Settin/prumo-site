@@ -49,7 +49,7 @@ function elSVG(e, stats, maxRev, opt) {
   let fill = 'var(--map-fix)', tip = `${e.name}\n${k.label} · ${fmtM(e.w)} × ${fmtM(e.h)} m`, txt = 'var(--ink)';
   const ck = e.kind === 'checkout' && !opt.mini && !MAPUI.edit ? opt.ck?.get(e.id) : null;
   if (e.kind === 'checkout' && !opt.mini && !MAPUI.edit) {
-    tip = ck && ck.tot ? `${e.name}\nÚltimos 30 dias: ${brl(ck.tot)} · ${pct(ck.share, 0)} da loja\n${num(ck.rec)} cupons · ticket ${brl2(ck.ticket)}` : `${e.name}\nSem fechamento nos últimos 30 dias`;
+    tip = ck && ck.tot ? `${e.name}\nÚltimos 30 dias: ${brl(ck.tot)} · ${pct(ck.share, 0)} da loja\n${num(ck.rec)} vendas · ticket ${brl2(ck.ticket)}` : `${e.name}\nSem fechamento nos últimos 30 dias`;
     if (MAPUI.mode === 'caixas') { if (ck && ck.tot) { fill = SEQ[Math.min(4, Math.floor(ck.tot / (opt.ckMax || 1) * 5))]; txt = DARK_TEXT.has(fill) ? '#0d1f1b' : '#fff'; } else fill = 'url(#hatch)'; }
   }
   if (k.items && MAPUI.edit && !opt.mini) fill = 'var(--map-edit)';
@@ -57,9 +57,9 @@ function elSVG(e, stats, maxRev, opt) {
   else if (k.items && !opt.mini) {
     const hh = heatOf(s, MAPUI.mode, maxRev);
     tip = `${e.name}\n${hh.tip}`; if (hh.fill) { fill = hh.fill; txt = DARK_TEXT.has(hh.fill) ? '#0d1f1b' : '#fff'; } else fill = 'url(#hatch)';
-  } else if (k.items && opt.mini) { const hh = heatOf(s, 'demanda', maxRev); fill = hh.fill || 'url(#hatch)'; }
+  } else if (k.items && opt.mini) { const hh = heatOf(s, 'demanda', maxRev); fill = hh.fill || (CAT.list.length ? 'url(#hatch)' : 'var(--map-edit)'); }
   if (e.kind === 'entrance') fill = 'var(--map-in)'; if (e.kind === 'exit') fill = 'var(--map-out)'; if (e.kind === 'storage') fill = 'url(#hatch2)';
-  const lbl = opt.mini ? '' : (() => { const {fs, vert} = labelFit(e.name, e.w, e.h), cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+  const lbl = opt.mini && !opt.labels ? '' : (() => { const {fs, vert} = labelFit(e.name, e.w, e.h), cx = e.x + e.w / 2, cy = e.y + e.h / 2;
     return `<text x="${cx}" y="${cy}" font-size="${fs}" fill="${txt}" ${vert ? `transform="rotate(-90 ${cx} ${cy})"` : ''}>${esc(e.name)}</text>`; })();
   const handle = MAPUI.edit && sel ? `<rect data-rs="${e.id}" class="rs" x="${e.x + e.w - 0.35}" y="${e.y + e.h - 0.35}" width="0.6" height="0.6" rx="0.1"/>` : '';
   return `<g data-el="${e.id}" class="el k-${e.kind}${sel ? ' sel' : ''}" ${opt.mini ? '' : `tabindex="0" role="button" aria-label="${esc(e.name)}" data-tip="${esc(tip)}"`}><rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" rx="0.15" fill="${fill}"/>${lbl}${handle}</g>`;

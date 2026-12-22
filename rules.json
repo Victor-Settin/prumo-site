@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "questions": [
   {
    "id": "margem",
@@ -103,13 +103,13 @@
   {
    "key": "cup",
    "group": 0,
-   "title": "Número de cupons",
-   "text": "Quantas vendas passaram no caixa. Junto com a venda, revela o ticket médio.",
+   "title": "Número de vendas (cupons)",
+   "text": "Quantas compras passaram no caixa no mês. Cada cupom fiscal ou nota emitida é uma venda; o número sai no relatório do sistema do caixa. Junto com a venda do mês, mostra quanto cada cliente gasta (o ticket médio).",
    "weight": 15,
    "inputs": [
     {
-     "label": "Quantidade no mês",
-     "unit": "cupons"
+     "label": "Vendas no mês",
+     "unit": "vendas"
     }
    ]
   },
@@ -362,7 +362,7 @@
     "fat",
     "cup"
    ],
-   "text": "Cada cliente deixa em média {ticket} no caixa ({cupons} cupons).",
+   "text": "Cada cliente deixa em média {ticket} no caixa ({cupons} vendas no mês).",
    "bands": [
     {
      "if": {
@@ -772,10 +772,10 @@
    "minutes": 3,
    "title": "Ticket médio: vender mais para quem já entrou",
    "paragraphs": [
-    "Ticket médio é a venda dividida pelo número de cupons. Subir o ticket costuma custar menos que trazer cliente novo.",
+    "Ticket médio é a venda dividida pelo número de vendas (cupons). Subir o ticket costuma custar menos que trazer cliente novo.",
     "Item de impulso perto do caixa, combos de itens que andam juntos (café e açúcar, macarrão e molho) e a curva A sempre completa na prateleira."
    ],
-   "example": "Com 3.400 cupons no mês, subir o ticket de R$ 25 para R$ 27 rende R$ 6.800 a mais de venda."
+   "example": "Com 3.400 vendas no mês, subir o ticket de R$ 25 para R$ 27 rende R$ 6.800 a mais de venda."
   },
   {
    "id": "preco",

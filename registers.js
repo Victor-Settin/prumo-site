@@ -48,7 +48,7 @@ function regSummary(rg = rangeOf()) {
 }
 function regInsights(S) {
   const out = [], top = S.cks[0];
-  if (top && top.tot && S.cks.length > 1) out.push(`<b>${esc(top.name)}</b> fez ${pct(top.share, 0)} da venda (${brl(top.tot)}), com ${num(top.rec)} cupons.`);
+  if (top && top.tot && S.cks.length > 1) out.push(`<b>${esc(top.name)}</b> fez ${pct(top.share, 0)} da venda (${brl(top.tot)}), com ${num(top.rec)} vendas.`);
   const withT = S.cks.filter(c => c.rec >= 20);
   if (withT.length > 1) { const hi = [...withT].sort((a, b) => b.ticket - a.ticket)[0], lo = [...withT].sort((a, b) => a.ticket - b.ticket)[0];
     if (hi.ticket > lo.ticket * 1.15) out.push(`Ticket médio vai de ${brl2(lo.ticket)} no <b>${esc(lo.name)}</b> a ${brl2(hi.ticket)} no <b>${esc(hi.name)}</b>. Compras pequenas tendem a ir para o caixa de menor ticket.`); }
@@ -122,7 +122,7 @@ function dayCols(S, ckId) {
     if (ckId) { const r = S.rows.find(x => x.day === d && x.checkout_id === ckId); if (r) { tot = r.total; rec = r.receipts; } }
     else { const x = S.byDay.get(d); if (x) { tot = x.tot; rec = x.rec; } }
     const dd = dayD(d);
-    out.push({label: S.rg.n > 10 ? String(dd.getDate()) : DOW[dd.getDay()], value: tot, tip: `${fmtDay(d)}\n${tot ? `${brl(tot)} · ${num(rec)} cupons` : 'sem fechamento'}`, cls: dd.getDay() === 0 || dd.getDay() === 6 ? 'wk' : ''});
+    out.push({label: S.rg.n > 10 ? String(dd.getDate()) : DOW[dd.getDay()], value: tot, tip: `${fmtDay(d)}\n${tot ? `${brl(tot)} · ${num(rec)} vendas` : 'sem fechamento'}`, cls: dd.getDay() === 0 || dd.getDay() === 6 ? 'wk' : ''});
   }
   return `<div class="cxday${S.rg.n > 14 ? ' dense' : ''}">${CH.cols(out, {h: 150, labelEvery: S.rg.n > 20 ? 5 : S.rg.n > 10 ? 2 : 1})}<div class="legend"><span><i class="wd"></i>Segunda a sexta</span><span><i class="we"></i>Sábado e domingo</span></div></div>`;
 }
@@ -141,14 +141,14 @@ function ckPanel(e) {
   const head = {title: esc(e.name), sub: `Caixa · últimos 30 dias`, actions: `<button type="button" class="iconbtn" data-spot="" aria-label="Fechar">${icon('x')}</button>`};
   if (!c || !c.tot) return UI.card({...head, body: `<p class="mut sm" style="margin-bottom:12px">Nenhum fechamento deste caixa nos últimos 30 dias.</p>${UI.btn('Registrar fechamento', `data-closing="${e.id}"`, 'pri', 'plus')}`});
   const rank = S.cks.findIndex(x => x.id === e.id) + 1;
-  return UI.card({...head, body: `${UI.stats([{label: 'Venda', value: brl(c.tot), sub: `${pct(c.share, 0)} da loja · ${rank}º de ${S.cks.length}`}, {label: 'Ticket médio', value: brl2(c.ticket), sub: `${num(c.rec)} cupons`}, {label: 'Média por dia', value: brl(c.perDay), sub: `${c.days} ${c.days === 1 ? 'dia aberto' : 'dias abertos'}`}])}
+  return UI.card({...head, body: `${UI.stats([{label: 'Venda', value: brl(c.tot), sub: `${pct(c.share, 0)} da loja · ${rank}º de ${S.cks.length}`}, {label: 'Ticket médio', value: brl2(c.ticket), sub: `${num(c.rec)} vendas`}, {label: 'Média por dia', value: brl(c.perDay), sub: `${c.days} ${c.days === 1 ? 'dia aberto' : 'dias abertos'}`}])}
     <h3 class="ih3">Venda por dia</h3>${dayCols(S, e.id)}
     <h3 class="ih3">Formas de pagamento</h3>${payBars(c.pay, c.tot)}
     <div class="row2" style="margin-top:14px">${UI.btn('Registrar fechamento', `data-closing="${e.id}"`, 'pri', 'plus')}<button type="button" class="link" data-page="financas/caixas">Comparar caixas</button></div>`});
 }
 // Ranking of checkouts for the map side panel and Início.
 function ckRank(S, n = 6) {
-  return CH.hbars(S.cks.filter(c => c.tot).slice(0, n).map(c => ({label: c.name, value: c.tot, right: `${brl(c.tot)} · ${pct(c.share, 0)}`, tip: `${c.name}\n${brl(c.tot)} · ${num(c.rec)} cupons\nTicket médio ${brl2(c.ticket)}`})));
+  return CH.hbars(S.cks.filter(c => c.tot).slice(0, n).map(c => ({label: c.name, value: c.tot, right: `${brl(c.tot)} · ${pct(c.share, 0)}`, tip: `${c.name}\n${brl(c.tot)} · ${num(c.rec)} vendas\nTicket médio ${brl2(c.ticket)}`})));
 }
 
 // ---------- Finanças › Caixas ----------
@@ -156,27 +156,27 @@ function pCaixas() {
   const S = regSummary(), act = UI.btn('Registrar fechamento', 'data-closing=""', 'pri', 'plus');
   const bar = `<div class="cxbar">${UI.seg('regrange', RANGES, REGUI.range, 'Período')}${act}</div>`;
   if (!REG.list.length) return bar + UI.card({body: UI.empty({art: 'money', title: 'Registre o fechamento de cada caixa',
-    text: 'No fim do dia, anote quanto cada caixa recebeu em Pix, débito, crédito e dinheiro, e quantos cupons passou. O Prumo mostra qual caixa vende mais, o ticket médio de cada um, os dias mais fortes e de onde vem o dinheiro.',
+    text: 'No fim do dia, anote quanto cada caixa recebeu em Pix, débito, crédito e dinheiro, e quantas vendas (cupons) passaram. O Prumo mostra qual caixa vende mais, o ticket médio de cada um, os dias mais fortes e de onde vem o dinheiro.',
     action: `<div class="row2">${act}${checkouts().length ? '<button type="button" class="link" data-regsample>Ver com 60 dias de exemplo</button>' : ''}</div>`})});
   if (!S.rows.length) return bar + UI.card({body: UI.empty({art: 'money', title: `Nenhum fechamento em ${S.rg.label}`, text: 'Escolha outro período ou registre o fechamento de hoje.', action: act})});
   const top = S.cks[0], ins = regInsights(S);
   const days = [...new Set(S.rows.map(r => r.day))].sort().reverse().slice(0, 14);
   return `${bar}${UI.stats([
     {label: 'Venda no período', value: brl(S.tot), sub: S.delta === null ? `${S.rg.label}` : `${signed(S.delta * 100, x => dec(x) + '%')} vs. período anterior`, tone: ''},
-    {label: 'Ticket médio', value: brl2(S.ticket), sub: `${num(S.rec)} cupons · ${num(Math.round(S.rec / (S.days || 1)))} por dia`},
+    {label: 'Ticket médio', value: brl2(S.ticket), sub: `${num(S.rec)} vendas · ${num(Math.round(S.rec / (S.days || 1)))} por dia`},
     {label: 'Média por dia', value: brl(S.perDay), sub: `${S.days} ${S.days === 1 ? 'dia' : 'dias'} com fechamento`},
     {label: 'Caixa que mais vendeu', value: esc(top.name), sub: `${pct(top.share, 0)} da venda`}])}
-  ${ins.length ? UI.card({title: 'O que os caixas mostram', cls: 'mt', body: `<ul class="ins">${ins.map(t => `<li>${icon('sparkle')}<span>${t}</span></li>`).join('')}</ul>`}) : ''}
+  ${ins.length ? UI.card({title: 'O que os caixas mostram', cls: 'mt', body: `<ul class="insg">${ins.map(t => `<li>${icon('sparkle')}<span>${t}</span></li>`).join('')}</ul>`}) : ''}
   <div class="cols2 mt">
    ${UI.card({title: 'Venda por caixa', sub: S.rg.label, body: `${ckRank(S, 20)}
-     <div class="cxt"><div class="cxr cxh"><span>Caixa</span><span class="r">Cupons</span><span class="r">Ticket</span><span class="r">Por dia</span><span class="r">Dias</span></div>
+     <div class="cxt"><div class="cxr cxh"><span>Caixa</span><span class="r">Vendas</span><span class="r">Ticket</span><span class="r">Por dia</span><span class="r">Dias</span></div>
      ${S.cks.map(c => `<button type="button" class="cxr" data-ckopen="${esc(c.id)}"><span><b>${esc(c.name)}</b>${c.gone ? '<small>fora do mapa</small>' : ''}</span><span class="r num">${num(c.rec)}</span><span class="r num">${brl2(c.ticket)}</span><span class="r num">${brl(c.perDay)}</span><span class="r num">${c.days}</span></button>`).join('')}</div>`})}
    ${UI.card({title: 'Formas de pagamento', sub: S.rg.label, body: payBars(S.pay, S.tot)})}
   </div>
   ${UI.card({title: 'Venda por dia', sub: 'todos os caixas', cls: 'mt', body: dayCols(S)})}
   ${UI.card({title: 'Dia da semana × caixa', sub: 'onde e quando a loja mais vende', cls: 'mt', body: dowHeat(S)})}
   ${UI.card({title: 'Fechamentos', sub: 'últimos dias com registro', cls: 'mt', body: days.map(d => { const rs = S.rows.filter(r => r.day === d).sort((a, b) => b.total - a.total), t = rs.reduce((s, r) => s + r.total, 0);
-    return UI.exp({id: 'fx-' + d, title: cap(fmtDay(d)), meta: `${brl(t)} · ${rs.length} ${rs.length === 1 ? 'caixa' : 'caixas'}`, body: `<div class="cxt">${rs.map(r => `<button type="button" class="cxr" data-closing="${esc(r.checkout_id)}|${r.day}"><span><b>${esc(ckName(r.checkout_id))}</b>${r.operator ? `<small>${esc(r.operator)}</small>` : ''}</span><span class="r num">${num(r.receipts)} cupons</span><span class="r num">${brl2(r.receipts ? r.total / r.receipts : 0)}</span><span class="r num"><b>${brl2(r.total)}</b></span><span class="r">${icon('edit')}</span></button>`).join('')}</div>`}); }).join('')})}`;
+    return UI.exp({id: 'fx-' + d, title: cap(fmtDay(d)), meta: `${brl(t)} · ${rs.length} ${rs.length === 1 ? 'caixa' : 'caixas'}`, body: `<div class="cxt">${rs.map(r => `<button type="button" class="cxr" data-closing="${esc(r.checkout_id)}|${r.day}"><span><b>${esc(ckName(r.checkout_id))}</b>${r.operator ? `<small>${esc(r.operator)}</small>` : ''}</span><span class="r num">${num(r.receipts)} vendas</span><span class="r num">${brl2(r.receipts ? r.total / r.receipts : 0)}</span><span class="r num"><b>${brl2(r.total)}</b></span><span class="r">${icon('edit')}</span></button>`).join('')}</div>`}); }).join('')})}`;
 }
 
 // ---------- closing form ----------
@@ -195,7 +195,7 @@ function openClosing(ck, day) {
    ${r.id ? `<p class="sm mut">Este caixa já tem fechamento neste dia. Salvar substitui os valores.</p>` : ''}
    <div class="two2">${mf('pix', 'Pix')}${mf('debit', 'Débito')}</div>
    <div class="two2">${mf('credit', 'Crédito')}${mf('cash', 'Dinheiro')}</div>
-   <div class="two2">${mf('other', 'Outros (vale, fiado)')}${UI.field({id: 'rc-rec', label: 'Cupons', value: r.id ? r.receipts : '', attrs: 'inputmode="numeric" autocomplete="off" placeholder="0"', hint: 'Quantas vendas passaram'})}</div>
+   <div class="two2">${mf('other', 'Outros (vale, fiado)')}${UI.field({id: 'rc-rec', label: 'Número de vendas', value: r.id ? r.receipts : '', attrs: 'inputmode="numeric" autocomplete="off" placeholder="0"', hint: 'Quantos cupons ou notas o caixa emitiu'})}</div>
    <div id="rc-calc" class="pcalc" aria-live="polite"></div>
    ${UI.field({id: 'rc-op', label: 'Operador (opcional)', value: r.operator || '', attrs: 'maxlength="60" autocomplete="off"'})}
   </div><p class="err" id="rc-err" role="alert"></p></div>
@@ -220,7 +220,7 @@ async function submitClosing() {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > todayISO()) { err.textContent = 'Escolha um dia até hoje.'; return; }
   if (bad) { err.textContent = 'Use só números (ex.: 1.250,90).'; return; }
   if (!v.total) { err.textContent = 'Informe ao menos um valor recebido.'; return; }
-  if (v.total && !v.receipts) { err.textContent = 'Informe quantos cupons o caixa passou (é o que dá o ticket médio).'; return; }
+  if (v.total && !v.receipts) { err.textContent = 'Informe o número de vendas (cupons) do caixa: é o que dá o ticket médio.'; return; }
   const btn = document.getElementById('rc-save'); btn.disabled = true; btn.textContent = 'Salvando…';
   const old = f.dataset.id && REG.list.find(r => r.id === f.dataset.id);
   try {

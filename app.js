@@ -99,7 +99,7 @@ function recs(quizOnly) {
 function presetValues(id) { const p = R.presets.find(p => p.id === id); return p ? p.values : {}; }
 function applyPreset(id) {
   const vals = presetValues(id), d = {};
-  for (const f of R.fields) d[f.key] = {on: f.key in vals, v: (vals[f.key] || []).slice()};
+  for (const f of R.fields) d[f.key] = {on: f.inputs ? true : f.key in vals, v: (vals[f.key] || []).slice()};   // value fields always start open (DEC-011)
   S.d = d; S.preset = id;
 }
 function fresh() { S = {s: 0, a: R.questions.map(() => null), d: {}, preset: '', ls: {}, seen: 0}; applyPreset('full'); return S; }
@@ -108,7 +108,7 @@ function normalize(d) {
   if (!d || !d.d || !Array.isArray(d.a)) return;
   Object.assign(S, d);
   S.a = R.questions.map((_, i) => d.a[i] ?? null);
-  for (const f of R.fields) if (!S.d[f.key]) S.d[f.key] = {on: false, v: []};
+  for (const f of R.fields) if (!S.d[f.key]) S.d[f.key] = {on: !!f.inputs, v: []};
   S.ls = S.ls || {};
   S.s = Math.min(S.s || 0, ST.length - 1);
 }
@@ -199,8 +199,8 @@ function fieldHTML(f) {
     if (f.inputs) body = `<div class="ins">${f.inputs.map((inp, i) => `<label for="in-${f.key}-${i}">${esc(inp.label)}<span class="inp">${inp.unit ? '' : '<span>R$</span>'}<input id="in-${f.key}-${i}" inputmode="numeric" autocomplete="off" data-f="${f.key}" data-i="${i}" value="${d.v[i] != null && d.v[i] !== '' ? num(d.v[i]) : ''}" placeholder="0">${inp.unit ? `<span>${esc(inp.unit)}</span>` : ''}</span></label>`).join('')}</div>`;
     else if (f.file) body = `<div class="file"><b>${esc(f.file.name)}</b> · ${esc(f.file.detail)}</div>`;
   }
-  return `<div class="field ${d.on ? '' : 'off'}"><div class="fh"><div><h3>${esc(f.title)}<span class="wt w${im.tone}">${esc(im.label)}</span></h3><p>${esc(f.text)}</p>${d.on ? '' : '<p class="offmsg">Tudo bem. No diagnóstico, a gente mostra o que esse dado mudaria.</p>'}</div>
- <button class="sw" role="switch" id="sw-${f.key}" aria-checked="${d.on}" data-tg="${f.key}" aria-label="Tenho o dado ${esc(f.title)}"><span>${d.on ? 'Tenho' : 'Não tenho'}</span><i></i></button></div>${body}</div>`;
+  return `<div class="field ${d.on ? '' : 'off'}"><div class="fh"><div><h3>${esc(f.title)}<span class="wt w${im.tone}">${esc(im.label)}</span></h3><p>${esc(f.text)}</p>${d.on ? '' : `<p class="offmsg">Tudo bem. No diagnóstico, a gente mostra o que esse dado mudaria.</p><button type="button" class="btn gh sm ontg" id="sw-${f.key}" data-tg="${f.key}">${f.file ? 'Tenho o relatório' : 'Tenho, quero informar'}</button>`}</div>
+ ${d.on ? `<button type="button" class="notg" id="sw-${f.key}" data-tg="${f.key}" aria-label="Não tenho o dado ${esc(f.title)}">Não tenho</button>` : ''}</div>${body}</div>`;
 }
 
 function vDados(g) {
@@ -242,15 +242,16 @@ function gateForm() {
   const M = {
     signup: ['Crie sua conta grátis', 'Leva 30 segundos. Seus números ficam visíveis só para você.',
       `<label for="a-market">Nome do mercado<input id="a-market" name="a-market" type="text" required maxlength="120" autocomplete="organization"></label>${email}${pass('new-password')}<p class="hint">Pelo menos 8 caracteres.</p>`,
-      'Ver meu diagnóstico', `Já tem conta? <button type="button" class="link" data-auth="login">Entrar</button>`],
+      'Criar conta e continuar', `Já tem conta? <button type="button" class="link" data-auth="login">Entrar</button>`],
     login: ['Entrar na sua conta', 'Entre para ver e salvar este diagnóstico.',
       `${email}${pass('current-password')}<p class="hint"><button type="button" class="link" data-auth="forgot">Esqueci minha senha</button></p>`,
-      'Entrar e ver diagnóstico', `Ainda não tem conta? <button type="button" class="link" data-auth="signup">Criar conta</button>`],
+      'Entrar e continuar', `Ainda não tem conta? <button type="button" class="link" data-auth="signup">Criar conta</button>`],
     forgot: ['Recuperar senha', 'Informe o e-mail da conta. Se ele estiver cadastrado, enviamos um link para criar uma senha nova.',
       email, 'Enviar link', `<button type="button" class="link" data-auth="login">Voltar para entrar</button>`]
   };
   const [t, sub, body, cta, alt] = M[gateMode] || M.signup;
-  return `<form class="auth gatecard" id="authform" novalidate><h3>${t}</h3><p class="gsub">${sub}</p><div class="fm">${body}</div><p class="err" id="a-err" role="alert"></p>
+  const sw = gateMode === 'forgot' ? '' : `<div class="gtabs" role="tablist" aria-label="Conta">${[['signup', 'Sou novo aqui'], ['login', 'Já tenho conta']].map(([m, l]) => `<button type="button" role="tab" aria-selected="${gateMode === m}" class="${gateMode === m ? 'on' : ''}" data-auth="${m}">${l}</button>`).join('')}</div>`;
+  return `<form class="auth gatecard" id="authform" novalidate>${sw}<h3>${t}</h3><p class="gsub">${sub}</p><div class="fm">${body}</div><p class="err" id="a-err" role="alert"></p>
  <button class="btn pri wide" type="submit" id="a-submit">${cta}</button><p class="alt2">${alt}</p></form>`;
 }
 function vConta() {
@@ -361,7 +362,7 @@ const periodISO = () => { const d = new Date(); return `${d.getFullYear()}-${Str
 const ptErr = e => {
   const m = (e && (e.message || e.error_description || e.code)) || '';
   if (/already registered|already been registered|user_already_exists/i.test(m)) return 'Esse e-mail já tem conta. Entre com a sua senha.';
-  if (/invalid login credentials/i.test(m)) return 'E-mail ou senha não conferem.';
+  if (/invalid login credentials/i.test(m)) return 'E-mail ou senha não conferem. Primeira vez aqui? Escolha "Sou novo aqui" para criar a conta.';
   if (/password.*(at least|characters)|weak_password/i.test(m)) return 'A senha precisa ter pelo menos 8 caracteres.';
   if (/rate limit|too many|over_email_send_rate_limit/i.test(m)) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
   if (/invalid.*email|email_address_invalid/i.test(m)) return 'Confira o e-mail digitado.';
@@ -400,16 +401,18 @@ async function saveDiagnosis() {
 }
 function autoSave() { if (ACC.user && ACC.market && ACC.dirty && !ACC.saving) saveDiagnosis(); }
 async function afterSignIn(intent) {
+  try { localStorage.setItem('prumo-known', '1'); } catch (e) {}   // this device has an account: next time the gate opens on "Entrar"
   await loadMarket();
   await loadLessons();
   if (!ACC.market) { openAuth('market', intent); return; }
-  if (intent === 'gate') { await enterDiagnosis(); toast('Pronto. Seu diagnóstico está salvo na sua conta.'); return; }
+  if (intent === 'gate') { await enterDiagnosis(); toast('Pronto. Seu diagnóstico está salvo na sua conta.'); return; }   // opens Início
   await openShell('inicio'); toast(`Bem-vindo de volta, ${ACC.market.name}.`);
 }
-async function enterDiagnosis() { SH.period = periodISO(); ACC.dirty = true; await saveDiagnosis(); await openShell('diagnostico'); }
+async function enterDiagnosis() { SH.period = periodISO(); ACC.dirty = true; await saveDiagnosis(); SH.welcome = true; await openShell('inicio'); }
 
 // ---------- auth dialog ----------
-let authMode = '', authIntent = '', authRoot = dlg, gateMode = 'signup';
+const knownDevice = () => { try { return localStorage.getItem('prumo-known') === '1'; } catch (e) { return false; } };
+let authMode = '', authIntent = '', authRoot = dlg, gateMode = knownDevice() ? 'login' : 'signup';
 function field(id, label, type, extra = '') { return `<label for="${id}">${label}<input id="${id}" name="${id}" type="${type}" ${extra}></label>`; }
 function authHTML(mode) {
   const ufs = `<label for="a-uf">Estado<select id="a-uf" name="a-uf"><option value="">—</option>${UF.map(u => `<option ${ACC.market?.state === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>`;

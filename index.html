@@ -590,7 +590,7 @@ dialog.small{width:min(440px,calc(100vw - 32px))}
 @media(max-width:520px){.imap{grid-template-columns:1fr}.ipr{grid-template-columns:minmax(0,1fr) 64px 64px}.ipr>:nth-child(4),.ipr>:nth-child(5){display:none}}
 /* caixas */
 .cxbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
-.ins{list-style:none;margin:0;padding:0;display:grid;gap:10px}.ins li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}.ins .ic{color:var(--pri);flex:none;margin-top:2px}
+.insg{list-style:none;margin:0;padding:0;display:grid;gap:10px}.insg li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}.insg .ic{color:var(--pri);flex:none;margin-top:2px}
 .cxt{display:grid;margin-top:14px;border-top:1px solid var(--line)}
 .cxr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));gap:8px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:13px;align-items:center;cursor:pointer;border-radius:6px}
 .cxr:hover,.cxr:focus-visible{background:var(--soft)}.cxr:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
@@ -608,6 +608,32 @@ dialog.small{width:min(440px,calc(100vw - 32px))}
 .stdmap>.ic{width:26px;height:26px;color:var(--pri);flex:none}.stdmap>div{flex:1;display:grid;gap:2px}
 .mapio{margin-top:12px;padding:0 4px}
 @media(max-width:600px){.cxday.dense .cvl{visibility:hidden}.cxr{grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr))}.cxr>:nth-child(4),.cxr>:nth-child(5){display:none}.stdmap{flex-wrap:wrap}}
+/* getting started checklist */
+.btn .bt{color:inherit;font:inherit}
+.todoh{display:flex;gap:24px;justify-content:space-between;flex-wrap:wrap;align-items:flex-start}
+.todoh>div:first-child{flex:1 1 380px}.todoh h2{font-size:28px;margin-top:4px}.todoh .lead{margin-top:8px}
+.todop{display:grid;gap:4px;min-width:220px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.todop b{font:700 32px/1 "Inter Tight",sans-serif;color:var(--pri)}.todop span{font-size:13px;color:var(--mut)}.todop .meter2{height:8px;border-radius:4px;margin-top:6px}
+.todol{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px}
+.todol li{display:flex;align-items:flex-start;gap:14px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card)}
+.todol li>i{font-style:normal;flex:none;width:26px;height:26px;margin-top:1px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;border:2px solid var(--line);color:transparent}
+.todol li.done{background:var(--soft);border-color:transparent}.todol li.done>i{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
+.todol li.done b{color:var(--mut);font-weight:600}
+.todol li.next{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 14%,transparent)}.todol li.next>i{border-color:var(--pri)}
+.todol li>div{flex:1;min-width:0;display:grid;gap:2px}.todol li b{font-size:15px}.todol li span{font-size:14px;color:var(--mut)}
+.todol li .row2{margin-top:10px}.todol li .chip{flex:none;margin-top:2px}
+.todol .tact{flex:none;display:flex;gap:6px}.todol .tact .btn{min-height:36px}
+.todox{margin-top:14px}
+.shopf{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}.shopf p{flex:1 1 220px}
+/* data step: value fields open by default */
+.notg{flex:none;background:none;border:1.5px solid var(--line);border-radius:999px;padding:0 14px;min-height:36px;font-size:13px;font-weight:600;color:var(--mut)}
+.notg:hover{border-color:var(--mut);color:var(--ink)}
+.ontg{margin-top:10px}
+/* account step: new or returning */
+.gtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--soft);margin-bottom:18px}
+.gtabs button{border:0;background:none;border-radius:9px;min-height:42px;font-weight:600;font-size:14px;color:var(--mut)}
+.gtabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+@media(max-width:600px){.todol .tact,.todol li>.chip{display:none}.todop{min-width:0;width:100%}.todoh h2{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.side{transition:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -615,14 +641,14 @@ dialog.small{width:min(440px,calc(100vw - 32px))}
 <body>
 <div id="app"><header><span class="brand">Prumo</span></header><main><div class="wrap"><p>Carregando o diagnóstico…</p></div></main></div>
 <dialog id="dlg"></dialog>
-<script src="config.js?v=1797903005"></script>
+<script src="config.js?v=1797903754"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="app.js?v=1797903005"></script>
-<script src="ui.js?v=1797903005"></script>
-<script src="catalog.js?v=1797903005"></script>
-<script src="import.js?v=1797903005"></script>
-<script src="registers.js?v=1797903005"></script>
-<script src="storemap.js?v=1797903005"></script>
-<script src="shell.js?v=1797903005"></script>
+<script src="app.js?v=1797903754"></script>
+<script src="ui.js?v=1797903754"></script>
+<script src="catalog.js?v=1797903754"></script>
+<script src="import.js?v=1797903754"></script>
+<script src="registers.js?v=1797903754"></script>
+<script src="storemap.js?v=1797903754"></script>
+<script src="shell.js?v=1797903754"></script>
 </body>
 </html>
