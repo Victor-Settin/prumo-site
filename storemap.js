@@ -10,7 +10,8 @@ const HEAT = {
   demanda: {t: 'Demanda', legend: () => ['menos venda', 'mais venda']},
   estoque: {t: 'Estoque', legend: () => ['falta', 'em dia', 'excesso']},
   margem: {t: 'Margem', legend: () => ['< 15%', '15–22%', '22–30%', '30–40%', '> 40%']},
-  abc: {t: 'Curva A', legend: () => ['pouca A', 'muita A']}
+  abc: {t: 'Curva A', legend: () => ['pouca A', 'muita A']},
+  caixas: {t: 'Caixas', legend: () => ['menos venda', 'mais venda']}
 };
 const bin = (v, cuts) => { let i = 0; while (i < cuts.length && v >= cuts[i]) i++; return i; };
 
@@ -46,7 +47,13 @@ function labelFit(text, w, h) {
 function elSVG(e, stats, maxRev, opt) {
   const k = kindOf(e.kind), s = stats.get(e.id), sel = MAPUI.edit ? MAPUI.sel === e.id : MAPUI.open === e.id;
   let fill = 'var(--map-fix)', tip = `${e.name}\n${k.label} · ${fmtM(e.w)} × ${fmtM(e.h)} m`, txt = 'var(--ink)';
+  const ck = e.kind === 'checkout' && !opt.mini && !MAPUI.edit ? opt.ck?.get(e.id) : null;
+  if (e.kind === 'checkout' && !opt.mini && !MAPUI.edit) {
+    tip = ck && ck.tot ? `${e.name}\nÚltimos 30 dias: ${brl(ck.tot)} · ${pct(ck.share, 0)} da loja\n${num(ck.rec)} cupons · ticket ${brl2(ck.ticket)}` : `${e.name}\nSem fechamento nos últimos 30 dias`;
+    if (MAPUI.mode === 'caixas') { if (ck && ck.tot) { fill = SEQ[Math.min(4, Math.floor(ck.tot / (opt.ckMax || 1) * 5))]; txt = DARK_TEXT.has(fill) ? '#0d1f1b' : '#fff'; } else fill = 'url(#hatch)'; }
+  }
   if (k.items && MAPUI.edit && !opt.mini) fill = 'var(--map-edit)';
+  else if (k.items && !opt.mini && MAPUI.mode === 'caixas') { const hh = heatOf(s, 'demanda', maxRev); tip = `${e.name}\n${hh.tip}`; }
   else if (k.items && !opt.mini) {
     const hh = heatOf(s, MAPUI.mode, maxRev);
     tip = `${e.name}\n${hh.tip}`; if (hh.fill) { fill = hh.fill; txt = DARK_TEXT.has(hh.fill) ? '#0d1f1b' : '#fff'; } else fill = 'url(#hatch)';
@@ -59,6 +66,7 @@ function elSVG(e, stats, maxRev, opt) {
 }
 const fmtM = v => (+v).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 function mapSVG(opt = {}) {
+  if (!opt.mini && !MAPUI.edit) { const cs = regSummary(rangeOf('30')).cks; opt = {...opt, ck: new Map(cs.map(c => [c.id, c])), ckMax: Math.max(0, ...cs.map(c => c.tot))}; }
   const M = CAT.map, W = M.width_m, D = M.depth_m, stats = spotStats(), maxRev = Math.max(0, ...[...stats.values()].map(s => s.rev));
   const grid = MAPUI.edit && !opt.mini ? Array.from({length: Math.floor(W) - 0}, (_, i) => `<line x1="${i + 1}" y1="0" x2="${i + 1}" y2="${D}"/>`).join('') + Array.from({length: Math.floor(D)}, (_, i) => `<line x1="0" y1="${i + 1}" x2="${W}" y2="${i + 1}"/>`).join('') : '';
   return `<svg class="smap${opt.mini ? ' mini' : ''}${MAPUI.edit && !opt.mini ? ' editing' : ''}" viewBox="-0.6 -0.9 ${W + 1.2} ${D + 1.5}" role="img" aria-label="Planta da loja, ${fmtM(W)} por ${fmtM(D)} metros">
@@ -75,19 +83,22 @@ function mapLegend() {
   const sw = MAPUI.mode === 'estoque' ? [DIV[0], DIV[2], DIV[4]] : MAPUI.mode === 'margem' ? SEQ : [SEQ[0], SEQ[4]];
   if (MAPUI.mode === 'margem') return `<div class="mleg">${SEQ.map((c, i) => `<span><i style="background:${c}"></i>${L[i]}</span>`).join('')}<span><i class="hz"></i>sem produtos</span></div>`;
   if (MAPUI.mode === 'estoque') return `<div class="mleg">${sw.map((c, i) => `<span><i style="background:${c}"></i>${L[i]}</span>`).join('')}<span><i class="hz"></i>sem produtos</span></div>`;
-  return `<div class="mleg"><span>${L[0]}</span><span class="ramp">${SEQ.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${L[1]}</span><span><i class="hz"></i>sem produtos</span></div>`;
+  return `<div class="mleg"><span>${L[0]}</span><span class="ramp">${SEQ.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${L[1]}</span><span><i class="hz"></i>${MAPUI.mode === 'caixas' ? 'sem fechamento · 30 dias' : 'sem produtos'}</span></div>`;
 }
 function pLoja() {
-  if (!CAT.map) return UI.card({body: UI.empty({art: 'map', title: 'Desenhe a planta do seu mercado', text: 'Informe as medidas e o sistema monta uma planta inicial com gôndolas, caixas, entrada e saída. Depois é só arrastar para deixar igual à sua loja.',
-    action: `<div class="row2">${UI.btn('Montar planta', 'data-mapnew', 'pri', 'plus')}${CAT.list.length ? '' : UI.btn('Carregar exemplo completo', 'data-sample', 'gh')}</div>`})});
+  if (!CAT.map) { ensureMap().then(() => inShell() && SH.page === 'loja' && renderShell(false)); return UI.card({body: UI.empty({art: 'map', title: 'Preparando a planta da loja…'})}); }
   const M = CAT.map, area = M.width_m * M.depth_m;
+  const std = !MAPUI.edit && isStdMap() ? `<div class="stdmap card">${icon('map')}<div><b>Esta é a planta padrão. Deixe igual ao seu mercado.</b><span class="mut sm">Mude as medidas, arraste gôndolas, caixas, entrada e saída, renomeie e apague o que não tiver. Tudo salva sozinho.</span></div>${UI.btn('Ajustar a planta', 'data-mapedit', 'pri', 'edit')}</div>` : '';
   const head = `<div class="mbar">${MAPUI.edit ? `<div class="mtools"><span class="mut sm">Adicionar:</span>${CR().mapKinds.map(k => `<button type="button" class="chipbtn" data-addel="${k.id}">${icon('plus')}${k.label}</button>`).join('')}</div>${UI.btn('Concluir edição', 'data-mapedit', 'pri')}`
     : `${UI.seg('heat', Object.entries(HEAT).map(([id, h]) => ({id, t: h.t})), MAPUI.mode, 'Camada do mapa')}${mapLegend()}${UI.btn('Editar planta', 'data-mapedit', 'gh', 'edit')}`}</div>`;
-  return `${head}<div class="mlay"><div class="mwrap card">${mapSVG()}<p class="mfoot mut sm">${fmtM(M.width_m)} × ${fmtM(M.depth_m)} m · ${fmtM(area)} m² · ${MAPUI.edit ? 'arraste para mover, puxe o canto para mudar o tamanho, setas do teclado movem 50 cm' : 'passe o mouse ou toque para ver os produtos'}</p></div>
+  return `${std}${head}<div class="mlay"><div class="mwrap card">${mapSVG()}<p class="mfoot mut sm">${fmtM(M.width_m)} × ${fmtM(M.depth_m)} m · ${fmtM(area)} m² · ${MAPUI.edit ? 'arraste para mover, puxe o canto para mudar o tamanho, setas do teclado movem 50 cm' : 'passe o mouse ou toque para ver os produtos'}</p></div>
   <aside class="mside">${MAPUI.edit ? editPanel() : viewPanel()}</aside></div>`;
 }
 function viewPanel() {
   const stats = spotStats(), e = MAPUI.open && CAT.map.elements.find(x => x.id === MAPUI.open);
+  if (e && e.kind === 'checkout') return ckPanel(e);
+  if (!e && MAPUI.mode === 'caixas') { const S = regSummary(rangeOf('30'));
+    return UI.card({title: 'Caixas · últimos 30 dias', actions: `<button class="link" data-page="financas/caixas">Detalhes</button>`, body: S.tot ? `${ckRank(S)}<p class="mut sm" style="margin-top:10px">Clique num caixa do mapa para ver os dias e as formas de pagamento.</p>` : `<p class="mut sm" style="margin-bottom:12px">Ainda não há fechamentos. Registre o de hoje e o mapa mostra qual caixa mais vende.</p>${UI.btn('Registrar fechamento', 'data-closing=""', 'pri', 'plus')}`}); }
   if (!e) {
     const rank = [...stats.values()].filter(s => s.items.length).sort((a, b) => b.rev - a.rev).slice(0, 6);
     const none = CAT.list.filter(p => !p.spot || !stats.has(p.spot)).length, lowSpots = [...stats.values()].filter(s => s.low).sort((a, b) => b.low - a.low).slice(0, 4);
@@ -106,6 +117,7 @@ function editPanel() {
   const e = MAPUI.sel && CAT.map.elements.find(x => x.id === MAPUI.sel), M = CAT.map;
   if (!e) return UI.card({title: 'Medidas da loja', body: `<form class="auth" id="f-store"><div class="fm"><div class="two2">${UI.field({id: 'ms-w', label: 'Largura', value: numIn(M.width_m), attrs: 'inputmode="decimal" required', suffix: 'm'})}${UI.field({id: 'ms-d', label: 'Profundidade', value: numIn(M.depth_m), attrs: 'inputmode="decimal" required', suffix: 'm'})}</div></div>
     <p class="sm mut" style="margin:10px 0">Área: <b class="num">${fmtM(M.width_m * M.depth_m)} m²</b></p><button class="btn gh sm" type="submit">Aplicar medidas</button></form>`})
+    + `<p class="mapio sm mut">Já tem a planta em arquivo? <button type="button" class="link" data-mapimport>Importar planta</button> · <button type="button" class="link" data-mapexport>Exportar</button><input type="file" id="map-file" accept=".json,application/json" class="vh" tabindex="-1"></p>`
     + UI.card({title: 'Montar de novo', cls: 'mt', sub: 'Troca a planta atual por uma planta inicial.', body: `<form class="auth" id="f-gen"><div class="fm"><div class="two2">${UI.field({id: 'mg-a', label: 'Gôndolas', value: M.elements.filter(x => x.kind === 'aisle').length || 6, attrs: 'inputmode="numeric" required'})}${UI.field({id: 'mg-c', label: 'Caixas', value: M.elements.filter(x => x.kind === 'checkout').length || 3, attrs: 'inputmode="numeric" required'})}</div></div><button class="btn gh sm" type="submit" style="margin-top:12px">Montar</button></form>`});
   const k = kindOf(e.kind), n = CAT.list.filter(p => p.spot === e.id).length;
   return UI.card({title: 'Item selecionado', sub: `${k.label}${k.items ? ` · ${n} ${n === 1 ? 'produto' : 'produtos'}` : ''}`, body: `<form class="auth" id="f-el"><div class="fm">
@@ -188,3 +200,24 @@ app.addEventListener('keydown', ev => {
   clampEl(e); saveMapSoon(); renderShell(false);
   app.querySelector(`.smap [data-el="${e.id}"]`)?.focus();
 });
+
+// ---------- import / export the plan (a Prumo .json file) ----------
+function exportMap() {
+  const M = CAT.map, a = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([JSON.stringify({prumo: 'planta', version: 1, width_m: M.width_m, depth_m: M.depth_m, elements: M.elements}, null, 1)], {type: 'application/json'}));
+  a.href = url; a.download = `planta-${(ACC.market?.name || 'mercado').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function importMap(file) {
+  try {
+    if (file.size > 2e6) throw new Error('size');
+    const j = JSON.parse(await file.text()), kinds = new Set(CR().mapKinds.map(k => k.id));
+    const W = +j.width_m, D = +j.depth_m;
+    if (!(W >= 4 && W <= 200 && D >= 4 && D <= 200) || !Array.isArray(j.elements) || !j.elements.length || j.elements.length > 400) throw new Error('shape');
+    const els = j.elements.filter(e => e && kinds.has(e.kind) && [e.x, e.y, e.w, e.h].every(v => Number.isFinite(+v))).map(e => ({id: String(e.id || newId()).slice(0, 40), kind: e.kind, name: String(e.name || kindOf(e.kind).label).slice(0, 40), x: +e.x, y: +e.y, w: +e.w, h: +e.h}));
+    if (!els.length) throw new Error('shape');
+    const n = CAT.list.filter(p => p.spot).length;
+    if (!await askConfirm('Trocar a planta atual?', `A planta do arquivo tem ${fmtM(W)} × ${fmtM(D)} m e ${els.length} peças.${n ? ' Produtos ligados a gôndolas que não existem no arquivo ficam sem lugar.' : ''}`, 'Trocar planta')) return;
+    CAT.map = {width_m: W, depth_m: D, elements: els}; els.forEach(clampEl); MAPUI.sel = null; await saveMapNow(); toast('Planta importada.'); renderShell(false);
+  } catch (e) { toast(e.message === 'size' ? 'Arquivo grande demais.' : 'Este arquivo não é uma planta do Prumo. Use um arquivo exportado em Mapa da loja › Exportar.'); }
+}
+app.addEventListener('change', e => { if (e.target.id === 'map-file' && e.target.files[0]) importMap(e.target.files[0]); });

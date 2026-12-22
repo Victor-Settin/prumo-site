@@ -387,8 +387,9 @@ header .sp{margin-left:auto}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);white-space:nowrap}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--line)}.live.on i{background:#0aac23;box-shadow:0 0 0 3px rgba(10,172,35,.18)}
 .bnav{display:none}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 20px;overflow-x:auto}
-.tabs button{border:0;background:none;padding:10px 14px;font-weight:600;font-size:15px;color:var(--mut);border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;gap:8px;align-items:center;min-height:44px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 20px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}
+@media(max-width:520px){.tabs button{padding:10px 10px;font-size:14px}}
+.tabs button{flex:none;border:0;background:none;padding:10px 14px;font-weight:600;font-size:15px;color:var(--mut);border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;gap:8px;align-items:center;min-height:44px}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--pri)}
 .tabs em,.seg em{font-style:normal;font-size:12px;font-weight:700;background:var(--soft);color:var(--mut);border-radius:10px;padding:1px 7px}
 .tabs button.on em{background:var(--coral);color:#fff}
@@ -569,7 +570,7 @@ dialog.small{width:min(440px,calc(100vw - 32px))}
  .sld{grid-template-columns:auto 60px minmax(0,1fr) 48px}
 }
 @media(max-width:600px){.exp summary{flex-wrap:wrap;gap:4px 12px}.exp .et{flex:1}.exp .em{order:3;flex-basis:100%;text-align:left}.stat .sv{font-size:20px}}
-@media(max-width:520px){.sh-top .tools .btn .bt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.sh-top .tools .btn .ic{margin:0}.hr{grid-template-columns:minmax(70px,38%) minmax(0,1fr) auto}}
+@media(max-width:520px){.sh-top .per select{max-width:132px;text-overflow:ellipsis}.sh-top #savestate{display:none}.sh-top .live{display:none}.sh-top .tools .btn .bt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.sh-top .tools .btn .ic{margin:0}.hr{grid-template-columns:minmax(70px,38%) minmax(0,1fr) auto}}
 /* import */
 .drop{border:2px dashed var(--line);border-radius:16px;padding:28px 16px;display:grid;justify-items:center;gap:8px;text-align:center;margin-top:12px;transition:border-color .15s,background .15s}
 .drop.over{border-color:var(--pri);background:var(--soft)}.drop b{font:600 17px "Inter Tight",sans-serif}
@@ -587,6 +588,26 @@ dialog.small{width:min(440px,calc(100vw - 32px))}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:4px 0 8px}.chk input{width:20px;height:20px;accent-color:var(--pri);flex:none;margin-top:1px}
 .ibad{margin:0;padding-left:18px;font-size:13px;color:var(--mut);display:grid;gap:4px}
 @media(max-width:520px){.imap{grid-template-columns:1fr}.ipr{grid-template-columns:minmax(0,1fr) 64px 64px}.ipr>:nth-child(4),.ipr>:nth-child(5){display:none}}
+/* caixas */
+.cxbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.ins{list-style:none;margin:0;padding:0;display:grid;gap:10px}.ins li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}.ins .ic{color:var(--pri);flex:none;margin-top:2px}
+.cxt{display:grid;margin-top:14px;border-top:1px solid var(--line)}
+.cxr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));gap:8px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:13px;align-items:center;cursor:pointer;border-radius:6px}
+.cxr:hover,.cxr:focus-visible{background:var(--soft)}.cxr:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
+.cxr.cxh{cursor:default;color:var(--mut);font-size:12px}.cxr.cxh:hover{background:none}.cxr b{font-weight:600}.cxr small{display:block;color:var(--mut);font-size:11px}.cxr .r{text-align:right}
+.exp .cxt{margin-top:0;border-top:0}
+.cxday .ctr b{background:#7cc0a4}.cxday .ctr b.wk{background:#0b5e48}.cxday.dense .cols{gap:3px}.cxday .legend{margin-top:8px}
+.legend .wd{background:#7cc0a4}.legend .we{background:#0b5e48}
+.wkh-w{overflow-x:auto}
+.wkh{border-collapse:separate;border-spacing:3px;width:100%;min-width:520px;font-size:12px}
+.wkh th{font-weight:500;color:var(--mut);text-align:center;padding:4px}.wkh tbody th{text-align:left;color:var(--ink);white-space:nowrap;font-weight:600}
+.wkh td{text-align:center;padding:9px 4px;border-radius:6px;font-variant-numeric:tabular-nums;white-space:nowrap}.wkh td.z{color:var(--mut);background:var(--soft)}
+.wkh+.mleg{margin-top:10px}
+.cols2.tight{margin:0;gap:16px;align-items:center}
+.stdmap{display:flex;gap:14px;align-items:center;padding:14px 16px;margin-bottom:14px;border:1px solid var(--pri);background:var(--soft)}
+.stdmap>.ic{width:26px;height:26px;color:var(--pri);flex:none}.stdmap>div{flex:1;display:grid;gap:2px}
+.mapio{margin-top:12px;padding:0 4px}
+@media(max-width:600px){.cxday.dense .cvl{visibility:hidden}.cxr{grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr))}.cxr>:nth-child(4),.cxr>:nth-child(5){display:none}.stdmap{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.side{transition:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -594,13 +615,14 @@ dialog.small{width:min(440px,calc(100vw - 32px))}
 <body>
 <div id="app"><header><span class="brand">Prumo</span></header><main><div class="wrap"><p>Carregando o diagnóstico…</p></div></main></div>
 <dialog id="dlg"></dialog>
-<script src="config.js?v=1797901057"></script>
+<script src="config.js?v=1797903005"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="app.js?v=1797901057"></script>
-<script src="ui.js?v=1797901057"></script>
-<script src="catalog.js?v=1797901057"></script>
-<script src="import.js?v=1797901057"></script>
-<script src="storemap.js?v=1797901057"></script>
-<script src="shell.js?v=1797901057"></script>
+<script src="app.js?v=1797903005"></script>
+<script src="ui.js?v=1797903005"></script>
+<script src="catalog.js?v=1797903005"></script>
+<script src="import.js?v=1797903005"></script>
+<script src="registers.js?v=1797903005"></script>
+<script src="storemap.js?v=1797903005"></script>
+<script src="shell.js?v=1797903005"></script>
 </body>
 </html>

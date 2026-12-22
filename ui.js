@@ -93,7 +93,7 @@ const CH = {
     const max = Math.max(1, ...data.map(d => d.value || 0)), last = data.length - 1;
     const iMax = data.findIndex(d => d.value === max);
     return `<div class="cols" style="--h:${h}px">${data.map((d, i) => `<div class="col" data-tip="${esc(d.tip || `${d.label}: ${fmt(d.value)}`)}" tabindex="0">
-      <span class="cvl">${i === last || i === iMax ? fmt(d.value) : ''}</span><span class="ctr"><b class="${d.cls || ''}" style="height:${(d.value || 0) / max * 100}%"></b></span><span class="cxl">${i % labelEvery === 0 ? esc(d.label) : ''}</span></div>`).join('')}</div>`;
+      <span class="cvl">${i === iMax || (i === last && Math.abs(last - iMax) > 3) ? fmt(d.value) : ''}</span><span class="ctr"><b class="${d.cls || ''}" style="height:${(d.value || 0) / max * 100}%"></b></span><span class="cxl">${i % labelEvery === 0 ? esc(d.label) : ''}</span></div>`).join('')}</div>`;
   },
   // Horizontal bars with optional target tick. rows: [{label, value, right, tip, target, cls}]
   hbars(rows, {max, fmt = brl, targetLabel = 'meta'} = {}) {

@@ -151,13 +151,27 @@ async function saveMapNow() {
   if (error) toast(ptErr(error));
 }
 function saveMapSoon() { clearTimeout(CAT.mapT); CAT.mapT = setTimeout(saveMapNow, 700); }
+// Every market starts with a standard floor plan, ready to adjust (DEC-010).
+let STD_MAP = null;
+async function stdMap() {
+  if (!STD_MAP) { const s = await (await fetch('sample.json', {cache: 'no-cache'})).json(); STD_MAP = s.map; }
+  return JSON.parse(JSON.stringify(STD_MAP));
+}
+const isStdMap = () => !!(CAT.map && STD_MAP && JSON.stringify({w: CAT.map.width_m, d: CAT.map.depth_m, e: CAT.map.elements}) === JSON.stringify({w: STD_MAP.width_m, d: STD_MAP.depth_m, e: STD_MAP.elements}));
+async function ensureMap() {
+  try { if (!STD_MAP) await stdMap(); } catch (e) { /* offline: fall back to a generated plan */ }
+  if (CAT.map) return;
+  CAT.map = STD_MAP ? await stdMap() : {width_m: 20, depth_m: 15, elements: genPlan(20, 15, 5, 3)};
+  await saveMapNow();
+}
 async function loadSample() {
   const res = await fetch('sample.json', {cache: 'no-cache'}); const s = await res.json();
-  if (!CAT.map || !CAT.map.elements.length) { CAT.map = s.map; await saveMapNow(); }
+  if (!CAT.map || !CAT.map.elements.length || isStdMap()) { CAT.map = s.map; await saveMapNow(); }
   const rows = s.products.map(p => ({...p, market_id: ACC.market.id}));
   const {data, error} = await sb.from('products').insert(rows).select(PCOLS);
   if (error) throw error;
   (data || []).forEach(upsertLocal);
+  if (!REG.list.length) await sampleClosings();
 }
 
 // ---------- live updates (another phone or computer changed something) ----------
@@ -172,6 +186,10 @@ function goLive() {
     .on('postgres_changes', {event: '*', schema: 'public', table: 'store_maps', filter: f}, ev => {
       if (ev.eventType === 'DELETE' || (typeof MAPUI !== 'undefined' && MAPUI.edit)) return;   // never overwrite the plan being edited
       CAT.map = {width_m: +ev.new.width_m, depth_m: +ev.new.depth_m, elements: ev.new.elements || []};
+      liveRefresh();
+    })
+    .on('postgres_changes', {event: '*', schema: 'public', table: 'register_closings', filter: f}, ev => {
+      if (ev.eventType === 'DELETE') REG.list = REG.list.filter(r => r.id !== ev.old.id); else upsertClosingLocal(ev.new);
       liveRefresh();
     })
     .subscribe(st => { CAT.live = st === 'SUBSCRIBED'; const d = document.getElementById('livedot'); if (d) d.className = CAT.live ? 'live on' : 'live'; });

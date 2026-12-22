@@ -90,7 +90,7 @@ function pConta() {
  ${card('Seu mercado', '', `<form class="auth" id="f-market" data-own novalidate><div class="fm" style="margin-top:0"><label for="m-name">Nome do mercado<input id="m-name" value="${esc(place.name)}" maxlength="120" required></label><div class="two"><label for="m-city">Cidade<input id="m-city" value="${esc(place.city || '')}" maxlength="120" autocomplete="address-level2"></label><label for="m-uf">Estado<select id="m-uf"><option value="">—</option>${UF.map(u => `<option ${place.state === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div></div><p class="err" id="m-err" role="alert"></p><button class="btn pri sm" type="submit">Salvar</button></form>`)}
  ${card('Acesso', '', `<dl class="acc"><dt>E-mail</dt><dd>${esc(ACC.user.email)}</dd></dl><form class="auth" id="f-pass" data-own novalidate><div class="fm"><label for="p-new">Nova senha<span class="pw"><input id="p-new" type="password" minlength="8" autocomplete="new-password"><button type="button" class="link" data-pw="p-new">Mostrar</button></span></label></div><p class="err" id="p-err" role="alert"></p><button class="btn gh sm" type="submit">Trocar senha</button></form>`)}
  ${card('Seu perfil de empresário', '', `<p class="pfl"><b>${esc(R.levels[lv].name)}</b><span class="mut sm"> · ${score()} de ${R.questions.length * 2} pontos</span></p><p class="mut sm" style="margin:4px 0 12px">Mudou a forma de trabalhar? Atualize as respostas: as lições recomendadas mudam junto.</p><div class="fm qa">${R.questions.map((q, i) => `<label for="qa-${i}">${esc(q.text)}<select id="qa-${i}" data-qa="${i}"><option value="" ${S.a[i] === null ? 'selected' : ''}>—</option>${q.options.map((o, j) => `<option value="${j}" ${S.a[i] === j ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`).join('')}</div>`)}
- ${CAT.list.length || CAT.map ? card('Produtos e planta', '', `<p class="mut sm" style="margin-bottom:12px">${CAT.list.length} produtos cadastrados${CAT.map ? ' e a planta da loja' : ''}. Carregou o exemplo e quer começar do zero com os seus?</p><button class="btn gh danger sm" data-wipe>Apagar produtos e planta</button>`) : ''}
+ ${CAT.list.length || REG.list.length || (CAT.map && !isStdMap()) ? card('Produtos, caixas e planta', '', `<p class="mut sm" style="margin-bottom:12px">${CAT.list.length} produtos cadastrados, ${REG.list.length} fechamentos de caixa e a planta da loja. Carregou o exemplo e quer começar do zero com os seus?</p><button class="btn gh danger sm" data-wipe>Apagar produtos e planta</button>`) : ''}
  ${card('Sair', '', '<p class="mut sm" style="margin-bottom:12px">Seus dados continuam salvos. Entre de novo quando quiser, de qualquer aparelho.</p><button class="btn gh sm" data-signout>Sair da conta</button>')}
  </div>`;
 }
@@ -124,7 +124,7 @@ const PAGES = [
 ];
 const TABS = {
   produtos: [{id: 'estoque', t: 'Estoque'}, {id: 'categorias', t: 'Categorias'}, {id: 'precos', t: 'Preços e curva ABC'}],
-  financas: [{id: 'diagnostico', t: 'Diagnóstico'}, {id: 'plano', t: 'Plano de ação'}, {id: 'historico', t: 'Histórico'}, {id: 'dados', t: 'Dados do mês'}]
+  financas: [{id: 'diagnostico', t: 'Diagnóstico'}, {id: 'caixas', t: 'Caixas'}, {id: 'plano', t: 'Plano de ação'}, {id: 'historico', t: 'Histórico'}, {id: 'dados', t: 'Dados do mês'}]
 };
 
 // ---------- navigation ----------
@@ -140,7 +140,7 @@ function routeHash() {
   if (p !== SH.page || (t && TABS[p] && t !== SH.tab[p])) shellGo(t ? `${p}/${t}` : p);
 }
 async function openShell(page) {
-  try { await Promise.all([loadRows(), loadCatalog()]); } catch (e) { toast(ptErr(e)); }
+  try { await Promise.all([loadRows(), loadCatalog(), loadRegisters()]); await ensureMap(); } catch (e) { toast(ptErr(e)); }
   selectPeriod(periodISO());
   const [p, t] = location.hash.slice(1).split('/');
   SH.page = page || (PG[p] ? p : 'inicio'); if (!page && t && TABS[p]) SH.tab[p] = t;
@@ -193,9 +193,9 @@ const tabbed = (page, body) => `${UI.tabs(TABS[page].map(t => ({...t, n: page ==
 function onboarding() {
   const step = (done, n, t, d, act) => `<li class="${done ? 'done' : ''}"><i>${done ? '✓' : n}</i><div><b>${t}</b><span>${d}</span></div>${done ? '' : act}</li>`;
   return UI.card({cls: 'onb', body: `<div class="onbh"><div><p class="eyebrow">Primeiros passos</p><h2>Monte o retrato do seu mercado</h2><p class="lead">Com os produtos cadastrados, o sistema calcula margem, curva ABC, sugere preços e mostra no mapa onde falta mercadoria.</p></div>
-  <div class="onbx">${UI.btn('Carregar exemplo completo', 'data-sample', 'gh', 'sparkle')}<small class="mut">Um mercado de 468 m² com 89 produtos, para você explorar. Dá para apagar depois em Minha conta.</small></div></div>
+  <div class="onbx">${UI.btn('Carregar exemplo completo', 'data-sample', 'gh', 'sparkle')}<small class="mut">Um mercado de 468 m² com 89 produtos e 60 dias de caixa, para você explorar. Dá para apagar depois em Minha conta.</small></div></div>
   <ol class="steps">${step(CAT.list.length, 1, 'Cadastre seus produtos', 'Custo, preço, estoque e quanto vende por mês.', `<div class="row2">${UI.btn('Importar planilha', 'data-import', 'pri')}${UI.btn('Um por um', 'data-newprod=""', 'gh', 'plus')}</div>`)}
-  ${step(!!CAT.map, 2, 'Desenhe a loja', 'Gôndolas, caixas, entrada e saída, em metros.', UI.btn('Desenhar', 'data-page="loja"', 'gh'))}
+  ${step(CAT.map && !isStdMap(), 2, 'Ajuste a planta da loja', 'Já vem uma planta padrão: mude as medidas e arraste gôndolas e caixas.', UI.btn('Ajustar', 'data-mapadjust', 'gh'))}
   ${step(false, 3, 'Ajuste os preços', 'O sistema sugere preço por curva ABC e mostra o ganho.', UI.btn('Ver preços', 'data-page="produtos/precos"', 'gh'))}</ol>`});
 }
 function pInicio() {
@@ -220,9 +220,17 @@ function pInicio() {
   ${UI.card({title: 'Precisa de atenção', body: att.length ? `<ul class="lst">${att.map(([f, n, tt, d, tone]) => `<li><button class="lrow" data-golist="${f}"><span class="lt"><b>${tt}</b><small>${d}</small></span>${UI.chip(n, tone)}${icon('arrow', 'ar')}</button></li>`).join('')}</ul>` : '<p class="mut">Nada urgente. Estoque e margens em dia.</p>'})}
   ${UI.card({title: 'Mapa da loja', sub: 'Onde vende mais', actions: `<button class="link" data-page="loja">Abrir mapa</button>`, body: CAT.map ? `<button class="minimap" data-page="loja" aria-label="Abrir o mapa da loja">${mapSVG({mini: true})}</button>` : UI.empty({art: 'map', title: 'Planta ainda não desenhada', action: UI.btn('Desenhar', 'data-page="loja"', 'gh')})})}
   </div>
+  ${regHome()}
   ${rc.length ? UI.card({title: 'Ganho possível com os preços sugeridos', cls: 'gain', actions: UI.btn('Ver sugestões', 'data-page="produtos/precos"', 'pri'),
     body: `<div class="gainb"><div><b class="big num ${gain >= 0 ? 'up' : 'down'}">${brlS(gain)}</b><span class="mut sm">por mês de lucro bruto, em ${rc.length} ${rc.length === 1 ? 'produto' : 'produtos'}</span></div><ul class="mini2">${rc.slice(0, 3).map(({p, s}) => `<li><span>${esc(p.name)}</span><span class="num">${brl2(p.price)} → <b>${brl2(s.price)}</b></span></li>`).join('')}</ul></div>`}) : ''}
   <div class="cols2">${diag}${lesson}</div>`;
+}
+
+function regHome() {
+  const S = regSummary(rangeOf('30')); if (!S.tot) return '';
+  const top = S.cks[0];
+  return UI.card({title: 'Caixas · últimos 30 dias', cls: 'mt', actions: `<button class="link" data-page="financas/caixas">Ver caixas</button>`,
+    body: `<div class="cols2 tight"><div>${UI.stats([{label: 'Venda', value: brl(S.tot), sub: S.delta === null ? '' : `${signed(S.delta * 100, x => dec(x) + '%')} vs. 30 dias antes`}, {label: 'Ticket médio', value: brl2(S.ticket), sub: `${num(S.rec)} cupons`}, {label: 'Mais vendeu', value: esc(top.name), sub: `${pct(top.share, 0)} da venda`}])}</div><div>${ckRank(S, 6)}</div></div>`});
 }
 
 // ---------- Produtos ----------
@@ -307,8 +315,15 @@ function catFill() {
   return UI.card({title: 'Usar os números do cadastro de produtos', cls: 'mt', sub: 'Estimativas a partir do que você cadastrou. Use se não tiver o número do sistema do caixa.',
     body: `<div class="row2 wrap2">${UI.stat({label: 'Venda do mês', value: brl(t.rev)})}${UI.stat({label: 'Custo do que vendeu', value: brl(cmv)})}${UI.stat({label: 'Estoque a custo', value: brl(t.stockCost)})}</div>${UI.btn('Preencher com estes valores', 'data-usecat', 'gh')}`});
 }
+function regFill() {
+  const m = SH.period; if (!m) return '';
+  const to = isoDay(new Date(+m.slice(0, 4), +m.slice(5, 7), 0)), rows = regIn(m, to); if (!rows.length) return '';
+  const tot = rows.reduce((s, r) => s + r.total, 0), rec = rows.reduce((s, r) => s + r.receipts, 0), days = new Set(rows.map(r => r.day)).size;
+  return UI.card({title: 'Usar os fechamentos de caixa', cls: 'mt', sub: `${days} ${days === 1 ? 'dia' : 'dias'} com fechamento em ${perLabel(m)}. É o número mais confiável de venda e de cupons.`,
+    body: `<div class="row2 wrap2">${UI.stat({label: 'Venda do mês', value: brl(tot)})}${UI.stat({label: 'Cupons', value: num(rec)})}${UI.stat({label: 'Ticket médio', value: rec ? brl2(tot / rec) : '—'})}</div>${UI.btn('Preencher venda e cupons', `data-usereg="${Math.round(tot)}|${rec}"`, 'pri')}`});
+}
 function pFinancas() {
-  const T = {diagnostico: pDiag, plano: pPlano, historico: pHistorico, dados: () => pDados() + catFill()};
+  const T = {diagnostico: pDiag, caixas: pCaixas, plano: pPlano, historico: pHistorico, dados: () => pDados() + regFill() + catFill()};
   return tabbed('financas', (T[SH.tab.financas] || pDiag)());
 }
 function pAprender() { return pLicoes(); }
@@ -379,6 +394,14 @@ app.addEventListener('click', async e => {
   if (d.seg === 'pst') { SH.f.st = d.v; return renderShell(false); }
   if (d.seg === 'heat') { MAPUI.mode = d.v; return renderShell(false); }
   if (d.seg === 'sim') { SH.simMode = d.v; return renderShell(false); }
+  if (d.seg === 'regrange') { REGUI.range = d.v; return renderShell(false); }
+  if (d.closing !== undefined) { const [ck, day] = d.closing.split('|'); return openClosing(ck || (MAPUI.open && checkouts().some(e => e.id === MAPUI.open) ? MAPUI.open : ''), day); }
+  if (d.ckopen) { MAPUI.open = d.ckopen; MAPUI.mode = 'caixas'; return shellGo('loja'); }
+  if (b.hasAttribute('data-mapadjust')) { MAPUI.edit = true; MAPUI.sel = null; return shellGo('loja'); }
+  if (b.hasAttribute('data-mapexport')) return exportMap();
+  if (b.hasAttribute('data-mapimport')) return document.getElementById('map-file')?.click();
+  if (d.usereg) { const [t, c] = d.usereg.split('|').map(Number); S.d.fat = {on: true, v: [t]}; S.d.cup = {on: true, v: [c]}; scheduleSave(); renderShell(false); return toast('Venda e cupons preenchidos pelos fechamentos de caixa.'); }
+  if (b.hasAttribute('data-regsample')) { b.disabled = true; try { const n = await sampleClosings(); toast(`${n} fechamentos de exemplo criados. Dá para apagar em Minha conta.`); } catch (er) { toast(ptErr(er)); } return renderShell(false); }
   if (d.golist) { SH.f = {...SH.f, q: '', cat: '', st: d.golist, sort: d.golist === 'repor' || d.golist === 'falta' ? 'cover' : 'rev'}; return shellGo('produtos/estoque'); }
   if (b.hasAttribute('data-import')) return openImport();
   if (b.hasAttribute('data-export')) return exportProducts();
@@ -398,7 +421,7 @@ app.addEventListener('click', async e => {
   }
   if (b.hasAttribute('data-sample')) {
     b.disabled = true; b.textContent = 'Carregando…';
-    try { await loadSample(); toast('Exemplo carregado: 89 produtos e a planta da loja.'); } catch (er) { toast(ptErr(er)); }
+    try { await loadSample(); toast('Exemplo carregado: 89 produtos, a planta da loja e 60 dias de caixa.'); } catch (er) { toast(ptErr(er)); }
     return renderShell(false);
   }
   if (d.apply) {
@@ -430,10 +453,10 @@ app.addEventListener('click', async e => {
     return renderShell(false);
   }
   if (b.hasAttribute('data-wipe')) {
-    if (!await askConfirm('Apagar todos os produtos e a planta?', `Isso apaga ${CAT.list.length} produtos e o mapa da loja desta conta. Não dá para desfazer. O diagnóstico e o histórico continuam.`, 'Apagar tudo', true)) return;
-    const r1 = await sb.from('products').delete().eq('market_id', ACC.market.id), r2 = await sb.from('store_maps').delete().eq('market_id', ACC.market.id);
-    if (r1.error || r2.error) return toast(ptErr(r1.error || r2.error));
-    CAT.list = []; CAT.map = null; toast('Produtos e planta apagados.'); return renderShell(false);
+    if (!await askConfirm('Apagar produtos, caixas e planta?', `Isso apaga ${CAT.list.length} produtos, ${REG.list.length} fechamentos de caixa e as mudanças na planta desta conta (ela volta à planta padrão). Não dá para desfazer. O diagnóstico e o histórico continuam.`, 'Apagar tudo', true)) return;
+    const r1 = await sb.from('products').delete().eq('market_id', ACC.market.id), r2 = await sb.from('store_maps').delete().eq('market_id', ACC.market.id), r3 = await sb.from('register_closings').delete().eq('market_id', ACC.market.id);
+    if (r1.error || r2.error || r3.error) return toast(ptErr(r1.error || r2.error || r3.error));
+    CAT.list = []; CAT.map = null; REG.list = []; await ensureMap(); toast('Produtos, fechamentos e planta apagados. A planta voltou ao padrão.'); return renderShell(false);
   }
 });
 app.addEventListener('input', e => {

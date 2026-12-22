@@ -501,7 +501,7 @@ async function submitAuth() {
 async function signOut() {
   await sb.auth.signOut();
   ACC.user = null; ACC.market = null; ACC.savedAt = null; ACC.dirty = true;
-  clearTimeout(SH.saveT); SH.rows = {}; SH.period = null; SH.prefill = null; stopLive(); CAT.list = []; CAT.map = null; CAT.loaded = false; MAPUI.edit = false; MAPUI.open = MAPUI.sel = null;
+  clearTimeout(SH.saveT); SH.rows = {}; SH.period = null; SH.prefill = null; stopLive(); CAT.list = []; CAT.map = null; CAT.loaded = false; REG.list = []; REG.loaded = false; MAPUI.edit = false; MAPUI.open = MAPUI.sel = null;
   S.ls = {}; S.a = R.questions.map(() => null); setData(null); S.seen = 0;   // nothing of the account stays on this device
   if (dlg.open) dlg.close(); gateMode = 'login'; go(0); toast('Você saiu da conta.');
 }
